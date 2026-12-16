@@ -1,0 +1,146 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\len}{\ell}
+\newcommand{\bits}{\operatorname{bit}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Nibbling Oroborous\par}
+\medskip
+{\large A common lower bound on reappearance periods}
+\end{center}
+
+\section*{Introduction}
+The Collatz transformation can be represented as a sequence of operations that progressively nullify the least significant bits of an integer while modifying its higher-order binary representation.
+
+We refer to this process as \emph{Nibbling Oroborous}, drawing on the image of a serpent consuming its own tail while regenerating its body.
+
+The central question is whether the consumption of a binary block can result in the exact regeneration of the original integer immediately above the consumed block.
+
+We establish that such reproduction is impossible whenever a non-empty leading binary pattern remains unconsumed.\footnote{The initial thoughts on this process were included in the paper, as titled ``Nibbling Oroborous", but removed due to lack of a clear way to prove it. The proof below has been coaxed out of ChatGPT, especially since Rhin's work was unfamiliar to the author and was the important leap needed. The subsequent understanding was partially co-discovered.}
+
+\section*{The altered transformation}
+For a positive integer \(x\), set \(x_0=x\). Process the bits of the
+current integer from position zero upwards, applying
+\[
+ x_{k+1}=\begin{cases}
+ x_k & \bits_k(x_k)=0 \quad(K_0),\\
+ 3x_k+2^k & \bits_k(x_k)=1 \quad(K_1).
+ \end{cases}
+\]
+At every position \(k\), \(2^k\mid x_k\). Indeed, if \(x_k=2^k u\),
+then \(x_{k+1}\) equals \(2^ku\) for even \(u\) and \(2^k(3u+1)\)
+for odd \(u\). Both are divisible by \(2^{k+1}\).
+
+\section*{Consumption before regeneration}
+Let \(\ell(x)=\lfloor\log_2 x\rfloor+1\). Write \(x=A2^b+a\)
+with \(A\ge1\) and \(0<a<2^b\). For \(x\) other than a power of two,
+the largest admissible \(b\) is \(\ell(x)-1\), attained when \(A=1\).
+Even then the complete original pattern cannot regenerate after
+\(b\) steps, regardless of any additional left shift.
+
+\begin{lemma}
+For integers \(b\ge1\), \(x\ge2^b\) and \(q\ge b\), the altered
+transformation starting at \(x\) satisfies \(x_b\ne 2^qx\).
+\end{lemma}
+\begin{proof}
+If no \(K_1\) occurs, then \(x_b=x\). Otherwise let
+\(i_1<\cdots<i_s<b\) be the positions of the \(K_1\) operations.
+Since \(i_j\le b-s+j-1\), expansion gives
+\[
+x_b=3^sx+H,\qquad
+0<H=\sum_{j=1}^s3^{s-j}2^{i_j}
+\le 2^{b-s}(3^s-2^s).
+\]
+A \(K_1\) in the first \(b\) steps excludes \(x=2^b\).
+Thus \(x_b=2^qx\) would imply
+\[
+0<2^q-3^s=\frac Hx< (3/2)^s-1,
+\qquad 0<q\ln2-s\ln3<2^{-s}.
+\]
+The second inequality follows by dividing by \(3^s\) and using
+\(\ln(1+u)<u\) for \(u>0\).
+Rhin's bound \cite[p.~160]{rhin}, in the form given by
+Lagarias \cite[p.~11]{lagarias}, yields
+\[
+ |q\ln2-s\ln3|>\frac{1}{484s^{13.3}}.
+\]
+For \(s\ge250\) this exceeds \(2^{-s}\), as it does at \(250\)
+and \(2^s/s^{13.3}\) increases thereafter. For smaller \(s\), only
+the first power of two above \(3^s\) can qualify. The following exact
+integer check excludes every remaining case.
+\begin{verbatim}
+for s in range(1, 250):
+    t = 3**s
+    q = t.bit_length()
+    assert (2**q - t) * 2**s >= t - 2**s
+\end{verbatim}
+\end{proof}
+
+
+\newpage
+\section*{Reappearance at the processing position}
+At step \(i\) the member read from the processing position is
+\[
+ X(i)=x_i\gg i=\frac{x_i}{2^i}.
+\]
+Starting at \(y=X(i)\) and resetting the bit index to zero gives
+\(y_j=x_{i+j}/2^i\) for every \(j\ge0\). This follows by induction,
+since bit \(j\) of \(y_j\) is bit \(i+j\) of \(x_{i+j}\), and the
+additive term \(2^{i+j}\) scales to \(2^j\).
+
+A return to \(x\) at step \(P\) means \(X(P)=x\), equivalently
+\[
+ x_P=x\ll P=2^P x.
+\]
+The least such positive \(P\), if it exists, is the fundamental
+reappearance period. A copy \(x_p=2^P x\) at \(p<P\) leaves
+\(X(p)=2^{P-p}x\). The remaining \(P-p\) operations are \(K_0\),
+and the processing position reaches the copy at \(P\).
+
+\section*{A common period for all members}
+Choose \(n\) members along one fundamental traversal, beginning with
+\(X_1=x\). Let \(p_i\) count the steps between successive chosen members,
+including the final return.
+\[
+ X_1\xrightarrow{p_1}X_2\xrightarrow{p_2}\cdots
+ \xrightarrow{p_{n-1}}X_n\xrightarrow{p_n}X_1,
+ \qquad P=\sum_{i=1}^n p_i.
+\]
+Write \(\ell_i=\ell(X_i)\) and let \(r_i\) be the least positive
+return time measured from \(X_i\).
+
+\begin{theorem}
+For every such repeating sequence,
+\[
+ \boxed{\max_{1\le i\le n}\ell_i\le r_1=r_2=\cdots=r_n=P.}
+\]
+\end{theorem}
+\begin{proof}
+The restart identity and \(X(P)=X(0)\) give \(X(P+j)=X(j)\)
+for all \(j\ge0\). Thus each member returns after \(P\) steps.
+If a member at position \(t<P\) returned after \(d<P\) positive
+steps, determinism would give \(X(P+d)=X(P)\) by advancing both
+occurrences by \(P-t\) steps. Then \(X(d)=X(0)\), contrary to
+minimality of \(P\).
+
+If \(P<\ell_i\), then \(X_i\ge2^P\). Applying the lemma with
+\(b=q=P\) excludes the return of \(X_i\) after \(P\) steps.
+Hence \(P\ge\ell_i\) for every \(i\).
+\end{proof}
+Taking all members of the traversal, the largest member \(M\)
+therefore satisfies \(\ell(M)\le P\). This is a necessary condition
+for a return and does not assert that a return occurs.
+
+\begin{thebibliography}{9}\small
+\bibitem{rhin} G.~Rhin, Approximants de Pad\'e et mesures effectives
+d'irrationalit\'e, \emph{Progress in Mathematics} \textbf{71},
+Birkh\"auser, 1987, pp.~155--164.
+\bibitem{lagarias} J.~C.~Lagarias, \emph{Ternary Expansions of Powers of 2},
+\href{https://arxiv.org/abs/math/0512006v4}{arXiv:math/0512006v4},
+2008, pp.~10--11.
+\end{thebibliography}
+\end{document}

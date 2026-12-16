@@ -1,0 +1,1010 @@
+% science_template.tex
+% See accompanying readme.txt for copyright statement, change log etc.
+
+% Any modification of this template, including writing a paper using it,
+% MUST rename the file i.e. use a different file name.
+
+%%%%%%%%%%%%%%%% START OF PREAMBLE %%%%%%%%%%%%%%%
+
+% Basic setup. Authors shouldn't need to adjust these commands.
+% It's annoying, but please do NOT strip these into a separate file.
+% They need to be included in this .tex for our production software to work.
+
+% Use the basic LaTeX article class, 12pt text
+\documentclass[12pt]{article}
+
+% Science uses Times font. If you don't have this installed (most LaTeX installations will be
+% fine) or prefer the old Computer Modern fonts, comment out the following line
+\usepackage{newtxtext,newtxmath}
+\usepackage{hyperref}
+% Depending on your LaTeX fonts installation, you might get better results with one or both of these:
+%\usepackage{mathptmx}
+%\usepackage{txfonts}
+
+% Allow external graphics files
+\usepackage{graphicx}
+\usepackage{listings} % For code formatting
+\usepackage{xcolor}   % For color customization
+\lstset{
+    basicstyle=\ttfamily\tiny, % Use monospaced font
+    keywordstyle=\color{blue},  % Keywords in blue
+    stringstyle=\color{red},    % Strings in red
+    commentstyle=\color{gray},  % Comments in gray
+    frame=single,               % Single frame around code
+    breaklines=true,            % Automatic line breaking
+    numbers=left,               % Line numbers on the left
+    numberstyle=\tiny\color{gray}, % Line numbers style
+    showstringspaces=false, % Avoid marking spaces inside strings    
+}
+
+% Use US letter sized paper with 1 inch margins
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+% Double line spacing, including in captions
+\linespread{1.5} % For some reason double spacing is 1.5, not 2.0!
+
+% One space after each sentence
+\frenchspacing
+
+% Abstract formatting and spacing - no heading
+\renewenvironment{abstract}
+	{\quotation}
+	{\endquotation}
+
+% No date in the title section
+\date{}
+
+% Reference section heading
+\renewcommand\refname{References and Notes}
+
+% Figure and Table labels in bold
+\makeatletter
+\renewcommand{\fnum@figure}{\textbf{Figure \thefigure}}
+\renewcommand{\fnum@table}{\textbf{Table \thetable}}
+\makeatother
+
+% Call the accompanying scicite.sty package.
+% This formats citation numbers in Science style.
+\usepackage{scicite}
+
+% Provides the \url command, and fixes a crash if URLs or DOIs contain underscores
+\usepackage{url}
+
+%%%%%%%%%%%% CUSTOM COMMANDS AND PACKAGES %%%%%%%%%%%%
+
+% Authors can define simple custom commands e.g. as shortcuts to save on typing
+% Use \newcommand (not \def) to avoid overwriting existing commands.
+% Keep them as simple as possible and note the warning in the text below.
+% Example:
+\newcommand{\pcc}{\,cm$^{-3}$}	% per cm-cubed
+
+% Please DO NOT import additional external packages or .sty files.
+% Those are unlikely to work with our conversion software and will cause problems later.
+% Don't add any more \usepackage{} commands.
+\newcommand{\supi}[2]{\textit{#1\textsuperscript{#2}}}
+\newcommand{\subi}[2]{\textit{#1\textsubscript{#2}}}
+%%%%%%%%%%%%%%%% TITLE AND AUTHORS %%%%%%%%%%%%%%%%
+
+% Title of the paper.
+% Keep it short and understandable by any reader of Science.
+% Avoid acronyms or jargon. Use sentence case.
+\def\scititle{
+	Observations about Collatz number sequences 
+}
+% Store the title in a variable for reuse in the supplement (otherwise \maketitle deletes it)
+\title{\bfseries \boldmath \scititle}
+
+% Author and institution list.
+% Institution numbers etc. should be hard-coded, do *not* use the \footnote command.
+\author{
+	% You can write out first names or use initials - either way is acceptable, but be consistent
+	A Karnik$^{1\ast}$,
+	% Additional lines of authors should be inserted using the \and command (not \\)
+	% Institution list, in a slightly smaller font
+	\small$^{1}$School of Computer Science, Lancaster University, Lancaster, UK.
+}
+
+%%%%%%%%%%%%%%%%% END OF PREAMBLE %%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%% START OF MAIN TEXT %%%%%%%%%%%%%%%
+\begin{document} 
+
+% Insert the title and author list
+\maketitle
+
+% Abstract, in bold
+% There are strict length limits, and not all formats have abstracts.
+% Consult the journal instructions to authors for details.
+% Do not cite any references in the abstract.
+\begin{abstract} \bfseries \boldmath
+% Start with one or two sentences of background
+The Collatz number sequences are a series of positive integers that emerge from a rather simple algorithmic process that involves halving of even numbers in the sequence or computing 3*n+1 for odd numbers until the sequence decays to 1. The aim of this article is to show an interesting reformulation of the problem in an attempt to understand if the Collatz Conjecture statements, viz. finite stopping steps and possibility of loops beyond the $1\rightarrow 4$ loop, can be tackled. The resulting analysis eliminates the possibility of secluded loops in Z+. Two special classes of numbers are also identified viz., grounding hailstones and flatlines that follow simple patterns and provide interesting insights in the nature of the sequences. 
+\end{abstract}
+
+\subsection*{Preface}
+\noindent
+Collatz number sequences are perhaps the easiest to understand and present a seemingly malleable problem to tackle for an amateur mathematician. Perhaps it is an in-joke in the Maths academia that the real mathematicians move on to more interesting challenges while the chaff are left chasing the veritable tail of the Collatz conjecture. It also perhaps spurs a level of derision from experts about the lack of understanding that drives ill-informed attempts at solving the conjecture. Thus the creation of this article has been repeatedly reconsidered given the potential for damage to reputation. However, the author is not a mathematician and flails in the field of Computer Science and spent the last week prior to Christmas writing poor Python code to test the observations instead of making plans for the family over the Christmas break and has since spent another couple of years ruminating about the problem off and on. Thus, if these observations are well-known to the experts, they should use it as an opportunity to laugh at the re-invention of the wheel. For a CS student, these observations are an exercise in looking at a problem from many different angles.
+% The first paragraph of any Science paper does NOT have a heading
+% Nor is it indented
+
+\subsection{Introduction}
+Ignoring the historical origins of the Collatz number sequences, we start with the algorithmic explanation of the sequence \footnote{As presented here: \url{https://www.dcode.fr/collatz-conjecture}}.
+\begin{equation}
+\label{eq:orig}
+	f(m^+) = \begin{cases}{ \frac{m}{2}} & {\text{if }}m \equiv 0 \mod{2} \\ 
+    3m+1 & {\text{if }} m \equiv 1 \mod{2} \end{cases}
+\end{equation}
+
+The Collatz conjecture is that all sequences irrespective of a starting number will terminate at \textit{1}. Formally, regardless of which positive integer \textit{m} is chosen initially, i.e.  for each \textit{m}, there is some \textit{n} with \textit{a\textsubscript{n}}= \textit{1}, wherein \textit{a\textsubscript{n}} is defined as \textit{f\textsuperscript{n}(m)}.
+There are two easily understood alternatives that can be used to reject this conjecture. The first is that there is a closed loop of numbers which do not include \textit{1}. 
+Such a closed loop will break the conjecture as \textit{1} never appears in the loop and thus the sequence will not satisfy the conditions of the conjecture. The obvious loop which appears when 
+\textit{m} = 1 
+$\Rightarrow  [ 4,2,1 ]$ satisfies the conjecture.
+The second is the possibility of an integer \textit{m} which does not have finite stopping steps, i.e. \textit{a\textsubscript{n}}= 1 does not exist for any finite value of \textit{n}.
+
+
+\subsection{General Implementation}
+The Collatz sequence presents a good programming problem for a novice programmer trying to develop their skills in any programming language.
+A novice implementation is provided in Listing \ref{lst:novice_original}:
+\begin{lstlisting}[language=Python, caption={Novice implementation of alternative Collatz sequence in Python}, label={lst:novice_original}]
+def col(val):
+    if val%2 == 0:
+        return val/2, False
+    else:
+        return 3*val+1, True
+
+def main(seed):
+    i, n3 = 0, 0 
+    while(seed!=1): #assumed that sequence terminates at 1
+        seed, ns = col(seed)
+        n3 = n3 + 1 if ns else n3
+        i +=1
+    print(f"Terminated: steps:{i}, n3 steps: {n3}")
+
+#27 is a small number with a large stopping time
+main(27) 
+##Output: Terminated: steps:111, n3 steps: 41
+\end{lstlisting}
+
+
+The overall simplicity of the implementation is obvious and students can then be asked to expand the implementation to display the numbers at intermediate steps and even draw graphs to show the `rise' and `fall' of the sequence or display connected graphs in creative ways showing different sequences. 
+
+Curious students may well attempt to find evidence of breaking of the hypothesis through brute force. However, such attempts are nowhere close to the serious attempts aimed to check numbers (anecdotally  according to sci-comm creators\footnote{Veritasium \url{https://www.youtube.com/watch?v=094y1Z2wpJg}} numbers up to $2^{68}$ have been tested).
+
+\subsection{Reformulation}
+This article doesn't intend to explore patterns apparent or emergent in specific number sequences or sets of numbers. Instead, the aim is to explore the algorithm itself to uncover patterns in the transformation of the \supi{n}{th}
+%\textit{n\textsuperscript{th}}
+term in the sequence to the \supi{n+1}{th} term.
+
+Some terms are reiterated and redefined here to help describe the algorithm better in Computing terms. 
+The starting number is referred to as the `seed' and denoted by `\textit{m}' in representative formulae. 
+The stopping time `\textit{s}' is commonly mentioned in the context of the Collatz sequences as the number of steps taken before the sequence reaches 1.
+We define an iteration number \textit{k}, starting at zero. The \supi{0}{th} iteration operates on the seed, while the \supi{k}{th} iteration operates on \supi{k}{th} number in the sequence following the seed. This \supi{k}{th} number is referred to as \subi{p}{k}. The output of the \supi{k}{th} operation is \subi{p}{k+1}.
+%The \supi{k}{th} operation produces the \supi{k+1}{th} number in the sequence, referred to as \subi{p}{k+1}. 
+Using these notations, we can describe the core part of the original algorithm, skipping the wrapper caller function as shown in Algorithm \ref{alg:coll_original}.
+Note that we prefer the binary number system (base 2) while discussing the patterns and references to bits are based on their position from right to left, with increasing power of 2 as place value (e.g. \subi{b}{0} is \supi{2}{0} and similarly \subi{b}{k} is \supi{2}{k}).
+
+\begin{algorithm}
+\caption{Collatz Function: Original} 
+\label{alg:coll_original}
+\begin{algorithmic}[1]  % [1] adds line numbers
+    \If{$p_k.b_0 = 0$} \Comment{$b_0$ is the $0^{th}$ bit}
+        \State \textbf{return} $p_k$$>>$1 \Comment{bit-shift right by 1 is same as division by 2}
+    \Else
+        \State \textbf{return} 3*$p_k$\texttt{ + }(1$<<$0) \Comment{multiply by 3 and add $2^{0}$}
+    \EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Collatz Function: Altered} 
+\label{alg:coll_altered}
+\begin{algorithmic}[1]  % [1] adds line numbers
+    \If{$p_k.b_k = 0$} \Comment{$b_k$ is the $k^{th}$, and k is tracked by calling function}
+        \State \textbf{return} $p_k$$>>$0 \Comment{skip division, the bit-shift operation can be skipped too}
+    \Else
+        \State \textbf{return} 3*$p_k$\texttt{ + }(1$<<$k) \Comment{multiply by 3 and add $2^{k}$ instead of $2^{0}$}
+    \EndIf
+\end{algorithmic}
+\end{algorithm}
+
+We now alter this algorithm by dropping the division step, and altering the multiplication step. The updated algorithm is shown in Algorithm \ref{alg:coll_altered}.
+
+While these changes may not be intuitive, the division operations in the original algorithm simply allow us to check the \subi{b}{k} bit being set (1) or not (0) and decide if we divide by two (i.e. decompose $\downarrow$) or multiply (compose $\uparrow$, \textit{3C1}). 
+The modifications increase the complexity of the implementation, by forcing the program to also track the iteration. 
+There is one additional change. 
+Instead of trying to decompose the sequence to 1, the stopping condition checks if \subi{p}{k+1} = \supi{2}{P}, i.e., the result of the iteration is a power of 2. 
+P is referred to as the stopping constant.
+A novice implementation of the algorithm in Python is showing in Listing \ref{lst:novice_alt}. A more optimized version was generated by caching the processing of the first $2^{16}$ numbers and then processing each number as blocks of 16-bits at the cost of more code \footnote{The optimised implementation reduces the amortised processing time from 60 µs to approximately 370 ns per number (a 162-fold speedup), enabling the processing of \(2^{34}\) numbers in approximately 1.77 hours instead of 11.93 days at sustained throughput.}
+
+
+
+\begin{lstlisting}[language=Python, caption={Novice implementation of Collatz sequence generator in Python}, label={lst:novice_alt}]
+import math
+
+def colz(pk,k):
+    is_kth_bit_one = ((pk>>k) & 0x1)==1
+    if is_kth_bit_one:
+        return (pk*3)+(1<<k), True
+    else:
+        return pk, False  
+
+def main_cz(seed):
+    k, pk, n3, accK = 0, seed, 0, 0
+    itr = True
+    print(f"seed: 0b{(str(bin(pk)))[2:].zfill(71)}, {str(int(pk>>k)).rjust(6)}, -")
+    while(itr):         
+        pk, n3opr = colz(pk,k) #produce p(k+1) using p(k) and k
+        n3 = n3 if not n3opr else n3 + 1 
+        accK = accK if not n3opr else 3*accK + (1<<k)
+        print(f"p{str(k).ljust(3)}: 0b{(str(bin(pk)))[2:].zfill(71)}, {str(int(pk>>k)).rjust(6)}, {k}")
+        k+=1
+        itr = (pk & (pk-1) != 0)  # if x is 2^n, 'and' operation with x-1 will produce a zero
+    print(f"accK: 0b{str(bin(int(accK))[2:].zfill(71))}, k:{k}, n: {n3}, 2^P:2^{math.log2(pk)} - Terminated ")
+    print("m*(3^n)+K = ",seed*(3**n3)+accK, ", 2^P = ",  pk)
+
+main_cz(27)
+
+##Truncated output:
+#seed: 0b00000000000000000000000000000000000000000000000000000000000000000011011, 27, -
+#p67 : 0b10000000000000000000000000000000000000000000000000000000000000000000000, 16, 66
+#accK: 0b00010101001110110001110111100100000000011111100111001111000110110001111, k:67, n: 41, 2^P:2^70.0 - Terminated 
+#m*(3^n)+K =  1180591620717411303424 , 2^P =  1180591620717411303424
+
+\end{lstlisting}
+
+
+
+\section{Observations - Congruence}
+\subsubsection{Obvious non-properties: That's not the Collatz Sequence?}
+The obvious observation is that the algorithm does not produce the standard Collatz sequence and differs in three ways: 
+\begin{enumerate}
+    \item The numbers are considerably large and grow larger.
+    \item The numbers do not seem related to the expected sequence for a given seed.
+    \item The length of the sequence produced is smaller than the expected length for a given seed.
+\end{enumerate}
+However, the entire Collatz sequence is concealed in the new series of numbers produced by the altered algorithm.
+The first step of recovery, if intended, is to compute $\subi{p}{k+1}>>k$ \footnote{The symbol $>>$ is bitwise shift-right operator  not to be confused with the symbol $\gg$. We will similarly use $<<$ as bitwise shift-left operator which is not to be confused with the symbol $\ll$.}. 
+This recovers most of the even terms of the original sequence. Since all these terms are even, the next step is to compute an additional term $\subi{p}{k+1}>>(k+1)$. 
+This step will recover all the odd terms and some even terms of the sequence. 
+If the even terms recovered in the second round already appear as \subi{p}{k+2}, they can be discarded.
+At this point, all terms of the original sequence up to 16 should have been recovered. 
+The final four terms [8,4,2,1] may be absent based on the implementation of the check for the stopping constant P. 
+If the check is a numeric check for the first occurrence of power of two (see example \ref{lst:novice_alt}), the reconstructed sequence terminates at 16. 
+Alternative approaches may result in the final four terms being produced too, for example checking if the $\subi{b}{k}=1$ \textit{and} $\subi{p}{k}>>(k+1)=0$.
+This recovery process is explained to show that the altered algorithm does not skip any of the Collatz sequence terms for a given seed. 
+Instead it maps the sequence to a different set of numbers. The recovery process, however, is  not an elegant way to calculate the sequence.
+
+\subsubsection{Obvious properties - Matching behaviors}
+The first obvious observation is that for a given seed \textit{m}, \textit{n + P = s} where \textit{s} is the stopping time that would be computed using the original Collatz algorithm. 
+The algorithm also consistently produces an increasing sequence, eliminating the hailstone behavior observed with the Collatz sequences. 
+If we separate the compounded additions of $1<<\subi{k}{i}$, represented by \textit{K}, then we notice that the remaining part of the compose step is simply $3^{n}*m$. Finally, adding K to $3^{n}*m$ shows that it equals $2^P$.
+Formally, the algorithm can now be represented as a numeric search algorithm that satisfies the Equation \ref{eq:alt_algo} for a given seed \textit{m}.
+\begin{equation}
+\label{eq:alt_algo}
+\begin{split}
+	2^{P} &= 3^{n} \cdot m + K \\
+    %&  or \\
+    %n &= log_{3}(2^{P}-K) - log_3{m}
+\end{split}
+\end{equation}
+In this equation, \textit{n} is the number of times \subi{b}{k}  = 1. \textit{K} is the running accumulator of the $1<<k$ additions compounded by the \textit{3*n} operation carried out on all previous addition operations. This running accumulator or residual is defined in Equation \ref{eq:alt_kres}.
+\begin{equation}
+\label{eq:alt_kres}
+    K = \sum_{i=0}^{i=k} Z_{i} \cdot 2^{i} \cdot 3^{n-1-i+z}
+\end{equation}
+
+\begin{math}
+\begin{aligned}
+    &Z_{i}\text{ : 0 if bit \subi{b}{k} = 0 else 1} \\
+    &z \text{ : Number of bits \subi{b}{j} = 0 where $j < i$} \\
+    &k \text{ : \supi{k}{th} bit, in general, the last bit checked before stopping constant is reached} \\
+    ~
+\end{aligned}    
+\end{math}
+
+The altered algorithm can be described as repeatedly multiplying a number by 3 and adding a number K to it to produce a number that is \supi{2}{P}. All the terms in Equation \ref{eq:alt_algo} are positive integers. A single iteration of the altered algorithm takes the form as show in in Equation \ref{eq:single_iter}, wherein all bits of \subi{p}{k} less than \textit{k} are zero and bit $b_k = 1$.
+\begin{equation}
+\label{eq:single_iter}
+\begin{split}
+	p_{k+1} &= 3 \cdot p_k + 2^k \\
+    %&  or \\
+    %n &= log_{3}(2^{P}-K) - log_3{m}
+\end{split}
+\end{equation}
+
+Nothing obvious suggests that for a finite value of \textit{m} we would not be able to find a number \textit{n} and a number \textit{K} to satisfy Equation \ref{eq:alt_algo}. 
+The general intuition is that if the modified algorithm always terminates irrespective of the choice of the starting seed then it offers the possibility that the underlying Collatz sequence also terminates. 
+Alternatively, it sets up the opportunity to discover a counter-example.
+% by identifying a manually constructed K for which no $(P,m)$ satisfy Equation \ref{eq:alt_algo}
+
+\subsubsection{Nibble sequences}
+In the field of Computing, a nibble is a set of 4 bits. It can store 16 different values between 0 to 15 as \textit{0000} to \textit{1111} in binary number format (base 2). Every positive integer can be represented as an aggregation of multiple nibbles. For our exploration, we designate the nibble with the letter \textit{h} and a subscript, starting from right moving to the left of the bit pattern of a given number. The exploration of the altered algorithm avoids looking directly at actual numbers or number sets. Instead, we focus on the patterns and their transformations of individual nibbles when they are operated upon by the altered algorithm. 
+
+%If we represent the sequences generated by the altered algorithm in a columnar format, an interesting pattern emerges with some parallels to Conway's Game of Life. The bit pattern seems to follow a chase-like pattern where the k-iterator triggers a transform every time \subi{b}{k} = 1, shifting the bit pattern to the left with some bits being extinguished (set to 0) while others becoming alive (set to 1). Eventually, only one bit remains. 
+
+For the first observation on nibble sequences, let us consider the nibble \subi{h}{k} starting at the \supi{k}{th} iteration.
+The \supi{k}{th} iteration applies the compose action: \textit{3C1} (i.e., $3*h_{k}+(1<<k)$) operation on the number if bit $b_k = 1$. 
+Alternatively, the number is not modified at all: \textit{K0} (i.e., iterator is incremented, but no operation is carried out on the number in the current iteration). Every K0 contributes to \textit{z} in Equation \ref{eq:alt_kres}.
+In the next iteration, the same process is repeated with bit \subi{b}{k+1}. 
+The observation now emerges, that after exactly four iterations, starting at \subi{b}{k} to \subi{b}{k+3}, the nibble containing the bits \subi{b}{k} to \subi{b}{k+3} are now zero. 
+%The transformation of all 16 possible values into zero is shown in Table \ref{tab:h0_transform}. 
+The overall behavior of the algorithm becomes apparent as one which zeroes the smallest non-zero bit through the compose operation 3C1. Since the iteration process starts at \subi{b}{0} with $k=0$, when \subi{b}{k} is operated upon, all $b_{(j, j<k)} = 0$.
+
+There are two side-effects of the four iterations aimed at \subi{h}{k} on \subi{h}{k+1} as well as \subi{h}{k+2} (immediate neighbors) and in general, any non-zero nibble \subi{h}{i, i$>$k+2}. 
+First, unlike \subi{h}{k}, all subsequent \subi{h}{i,i$>$k} experience an unconditional compose operation \textit{3C} (i.e., $3*h_{i}$) whenever \textit{3C1} is applied to \subi{h}{k}.  
+Second, since the maximum carry-forward possible is 0b01010000 or 0x50 (for 15 with 4 \textit{3C1} steps), zeroing of \subi{h}{k} produces carry-forward that modify \subi{h}{k+1} (0x0) and \subi{h}{k+2} (0x5) only.
+If we represent the number of \textit{3C1} operations and the resulting carry as a tuple, we get 12 unique tuples. 
+Thus, 16 possible values of \subi{h}{0} condense down to 12 possible outcomes. 
+The aim of this exercise is to show that: 
+\begin{enumerate}
+    \item A single nibble sequence can always be zeroed out, requiring exactly 4 operations consisting of a combination of \textit{3C1} and \textit{K0} steps and this extends to all subsequent nibbles.
+    \item For a nonzero \subi{h}{n} where $n>4$, the number of ways in which \subi{h}{n} gets affected by the transformation of the 4-nibble sequence is less than the actual number of possible values for the 4-nibble sequence.
+    \item The computational property of splitting a term into a higher-order nibble set and lower order nibble set with different but correlated operators being applied to them at each step (3C for higher order nibbles and 3C1 for lower order nibbles) helps devise an algorithm to process large numbers faster than the naive bit-by-bit approach. 
+\end{enumerate}
+
+
+
+%The second observation  on nibble sequences emerges when the effect of nullification of the 4-nibble sequence \subi{h}{k,k+3} is extended to subsequent nibbles \subi{h}{n} where $n>k$ while considering all possible values of the 4-nibble sequence at \subi{h}{(k,k+3)}. 
+%When $\subi{b}{k} = 0$, only \textit{K0} occurs. 
+%Hence, any 4-nibble sequence \subi{h}{(k, k+3)} where \subi{b}{i:($i<k$)} = 0 is the same as operating on a smaller number \textit{m}$>>$\textit{k}.
+
+%The third observation on nibble sequences arises from considering the impact of zeroing of a lower-order nibbles, say \subi{h}{0-4} on higher-order nibbles and looking at the resulting values of P and n. 
+%To arrive at this, we look at every possible value for \subi{h}{0-4}, created by using all 16 bits giving us 65536 values, while keeping \subi{h}{5-n} constant. 
+%The outcome of computing the altered Collatz sequences is that the process produces a handful of values at most. 
+%For e.g., consider 0x777777777777777777777777777777777777777\-7777\-7700\-0000 (this is the hexadecimal number consisting of forty-five `7' followed by six `0' $\approx1.2*10^{61} \approx2^{203}$ ).
+%For every possible value of the lowest 4 nibbles of this number (i.e., all possible 65536 values), the altered Collatz sequences end up terminating at only \textit{six} different values of \textit{P}, where $(P,n)=(650, 282)$ for 39740 numbers is the most common terminating constant, while  $(P,n)=(1184,619)$ appearing for 86 numbers is the largest terminating constant. Obviously, all of these numbers have different values of K but they converge to a similar P.
+%This behavior was observed for every sampled number, when sufficiently large (number of nibbles, $\textit{h}>40$) and for all possible values of \subi{h}{(0,3)}, the total number of terminating constants and the number of \textit{3C1} operations converges to an extremely small subset.
+%Thus, values consisting of multiple nibbles are likely to converge to a smaller set of transformed values. This convergent behavior replicates the presence  of independent chains of Collatz sequences that eventually share a common branch (or merge) point in the sequence.  
+
+\subsubsection{\subi{Log}{2} Analysis}
+%Looking at Equation \ref{eq:alt_kres}, for the non-zero largest k, $\subi{b}{k} = \supi{2}{k}$. This
+%\supi{2}{k} is essentially a smaller number than $m \cdot3^{n_{k}}$, henceforth referred to as \textit{M3N}. At that step \textit{k}, since bit \subi{b}{k} of M3N has to be non-zero for \textit{3C1} to be applied at the \supi{k}{th} step and there will be more bits of M3N (\subi{b}{j, j$<$k}) which are non-zero.
+%Alternately, the maximum value of \supi{0}{th} term = $3^{n-1}$, is also smaller than M3N. 
+%All subsequent consecutive terms form geometric sequences with $r = \frac{2}{3}$.
+%After accounting for the occurrence of the zeros $\subi{k}{i} = 0$, the value of \textit{K} is always less than M3N. 
+%
+We can now manipulate Equation \ref{eq:alt_algo} in  $log_{2}$ domain to obtain the result as shown Equation \ref{eq:alt_log}. 
+
+\begin{equation}
+\label{eq:alt_log}
+\begin{split}
+    2^{P} &= 3^{n} \cdot m + K \\
+    P \cdot log_{2}(2) &= log_{2}(3^{n} \cdot m + K ) \\
+    P &= log_{2}((3^{n} \cdot m) \cdot ( 1 + \frac{K}{(3^{n} \cdot m)} )) \\
+    P &= n \cdot log_{2}(3) + log_{2}{m} + log_{2}(1 + f)   ~;~0 \leq log_{2}(1 + f) \leq 1 \\
+\end{split}
+\end{equation}
+
+This formulation provides a way to predict the minimum value of P after n \textit{3C1} operations. 
+Expanding the $log_{2}m$ term we get $log_{2}(3^{t1}\cdot 2^{t2} \cdot t)$, separating out the factors of m into products of powers of 3, 2 and the term $t$ consisting solely of products of powers of primes greater than 3.
+The trivial case is with $t=1$, and $t1=0$ giving $n = 0$, i.e. the series \supi{2}{i}.
+The other trivial situation is for all even numbers which are equivalent in their behavior to their root odd-value  $log_{2}(3^{t1} \cdot t)$.
+Thus to prove that Equation \ref{eq:alt_algo} always decomposes, we need to only explore the numbers which can be represented as $3^{t1}\cdot t$. 
+This matches the often attempted analytical pathways at looking at sets of numbers.
+Also, since P takes the form below, the solution P is uniquely determined and so is the value of K: 
+\[
+{P=\left\lceil\log_2(3^nm)\right\rceil}; {K=2^P-3^nm}
+\]
+
+The constrained definition of K (Equation \ref{eq:alt_kres}) ensures the result emerges from the application of the altered algorithm by changing $n$.
+
+\subsubsection{Nature of Loops}
+If Equation \ref{eq:alt_algo} holds, every number terminates at some P and obviously no loops exist beyond the obvious $2^P \rightarrow 2^{P+2}$.
+There are two ways for loops to exist otherwise. 
+The first type of loop is self-contained, as a unique set of numbers that satisfy Equation \ref{eq:single_iter} as the unique solution emerging during each iteration step. This is referenced as a `secluded loop'.
+In the normal representation of Collatz sequence, such a loop would have a smallest number $M_{L0}$, $K$ steps and the final element of the loop $M_{LK}$ which when operated upon as a single 3c1\footnote{the small `c' is meant to represent the generalized operation for Collatz sequence wherein if the number $i$ being operated on is odd, then we perform the operation $3\cdot i + 1$ and a k0 is $i / 2$} operation (and/or accompanied by many subsequent k0 operations) results in $M_{L0}$. 
+However, this secluded loop comes with a constraint that none of the values $M_{Li}$ can be generated by a 3c1 or k0 operation on any $m \notin Z(M_{Li)}$.
+The secluded loop is a non-interacting set of numbers that are isolated from the rest of the numbers in terms of Collatz operations.
+%This sets up a requirement that $\forall ~m_{Li} = p_{k+1} = 3~\cdot~p_{k} + 1$ has a unique solution for all k.
+However, every odd $M_{Li}$ can have multiple solutions with just k0, (i.e. $M_{Li} \cdot 2^j$), there isn't just a loop of isolated numbers but rather $2^j$ streamers feeding into each $M_{Li}$.
+%The notable feature of such streamers is that the numbers in the streamers are always larger than the 
+
+In the altered approach to Collatz sequences, the loop emerges in a different way.
+Each of the numbers in the original loop sequence can be a starting number $M_{L0}$ which progressively builds up and after $K$ steps (both 3C1 and K0) sees the loop closure through the emergence of the $M_{L0}\cdot 2^{K}$ term. 
+%where $K$ includes both 3C1 and K0 operations.
+Since we have already shown that the altered approach zeroes out lower order bits, reappearance of \textit{`M'} will be a bit-shifted version of  \textit{`M'}, which can be written as:
+
+
+\begin{equation}
+\label{eq:loop_eqn_1}
+M<<N = 2^N \cdot M, N<K
+\end{equation}
+
+%So, if loops exist, the following needs to be satisfied for some arbitrarily large number greater than 16:\\ 
+%\begin{equation}
+%\label{eq:loop_eqn}
+%2^K\cdot M = 3^N \cdot M + k
+%\end{equation}
+
+%It is trivial to prove that if \textit{`M'} is a number which terminates and satisfies Equation \ref{eq:alt_algo}, no other $M \cdot 2^K$ is part of any loop. %The powers of 2 which obviously loop are excluded.
+%Finally, for a loop of length `K' to exist, the number of solutions to the above equation should equal or exceed `K'.
+The second type of loop is where one or more numbers in the loop emerge as the next term in a sequence for seed numbers that are not part of the loop. Such loops could be visualized as `hairy loops' as the central loop is connected to multiple seeds that feed into it. 
+
+\section{Observations - Analytical Non-Obvious}
+
+\subsection{Observations - Number Patterns}
+%The \textit{3C} operation has a peculiar property as shown in Equation \ref{eq:hn_prop}.
+%While carrying forward a value, and in the absence of  
+%\begin{equation}
+%\label{eq:hn_prop}
+%\subi{h}{n} \rightarrow 3C \times 4 = \subi{h}{n} + cf
+%\end{equation}
+
+%\subsection{Hailstones and Flatlines}
+
+\subsubsection{Powers of 3}
+If we look at Equation \ref{eq:alt_algo}, and consider numbers which are pure powers of 3, an interesting question emerges. If m is represented as $3^M$, Equation \ref{eq:alt_algo} can be written as:
+\begin{equation}
+\label{eq:alt_algo_3n}
+\begin{split}
+	2^{P} &= 3^{n+M} + K \\
+    %&  or \\
+    %n &= log_{3}(2^{P}-K) - log_3{m}
+\end{split}
+\end{equation}
+In this case, can we use other 2-term partitions, i.e., other combinations of $n+M = n_1+M_1$ while satisfying the original equation. Exponents up to 2000 were tested, the first \textit{`P'} is 51 ([M,n]=[7, 25];[8, 24]; K=398779624833407). As the exponents grow, more 2-term partitions satisfy the equation, e.g., for P=9697, there are 101 2-term partitions with $1223 \leq M \leq 1372; sum=6118$ For each of these examples, the value of K is the same for a fixed P. We also observe that  $P/(n+M) \rightarrow log_23$.
+
+
+\subsubsection{Powers of 2}
+Further observations emerge from analysis of Equation \ref{alg:coll_altered} for powers of 2. In the modified algorithm, the \supi{k}{th} iteration produces \subi{p}{k+1} and assuming that the terminating condition, \subi{p}{k+1} = \supi{2}{P} is found as a result of a 3C1 operation, we look at the properties of \textit{`P'} and \textit{`k'}. We can infer from Equation \ref{alg:coll_altered} the following:
+\begin{equation}
+\label{eq:alt_algo_2P}
+\begin{split}
+    2^{P} = 3 \cdot p_k + 2^k \\
+    (2^{P} - 2^k) = 3\cdot p_k \\
+    \therefore (2^{P} - 2^k)\mod{3} = 0 \\ 
+    %n &= log_{3}(2^{P}-K) - log_3{m}
+\end{split}
+\end{equation}
+
+We ignore the trivial cases where $m = 2^n$, wherein there are no 3C1 operations. For all other cases, where at least one 3C1 is performed (i.e., n=1), for each \textit{`P'}, we explore different values of \textit{`k'} which result in Equation \ref{alg:coll_altered} to be satisfied. \\
+The first case we consider is when P is odd. Since Equation \ref{eq:alt_algo_2P} needs to be satisfied, we need:
+
+\begin{equation}
+\label{eq:alt_algo_P_odd}
+\begin{split}
+      &(2^{P_{odd}} - 2^k) = 3\cdot p_k \\
+     &\implies 2^k \cdot(2^{P_{odd}-k} - 2^0) = 3 \cdot p_k \\
+    &\implies (2^{P_{odd}-k} - 2^0) \mod{3 } = 0 \\
+     &\implies P_{odd}-k\mod{2} = 0 \text{ since } 2^{2n}-1 = 3 \cdot x\\
+     &\implies k \mod{2} = 1 \\
+     &\implies k \text{ is odd}
+\end{split}
+\end{equation}
+
+Since \( k \) is odd, we have:
+\[
+k_{\min} = 1 \quad 
+\text{and} \quad p_{1} = \frac{2^{P_{\text{odd}}} - 2}{3} = max(p_k) \text{ for } P_{odd}
+\]
+\[
+\text{To find }k_{\max} \text{we start with } k = P_{\text{odd}} - 2
+\]
+Substituting into the equation and simplifying:
+\begin{equation}
+\label{eq:alt_algo_P_odd_skip2}
+\begin{split}
+    3 \cdot p_k &= 2^{P_{odd}-2} \cdot (2^{P_{odd}-(P_{odd}-2)}-1) \\
+    3 \cdot p_k &= 2^{P_{odd}-2} \cdot (2^2 - 1)\\
+    3 \cdot p_k &= 2^{P_{odd}-2} \cdot 3\\
+    p_k &= 2^{P_{odd}-2}
+\end{split}
+\end{equation}
+
+Thus, \( p_k = 2^n \); a power of 2. Since the modified algorithm terminates when a power of 2 is encountered, the algorithm would have terminated at k-1 iteration already. Hence if P is odd, $k_{max} \neq P_{odd} - 2$
+
+Checking for next largest k,  \( k_{\max} = P_{\text{odd}} - 4 \), then after simplification:
+
+\[
+2^{P_{\text{odd}} - 4} \cdot \left(2^4 - 1\right) = 3 \cdot p_k
+\]
+\[
+2^{P_{\text{odd}} - 4} \cdot 15 = 3 \cdot p_k
+\]
+\[
+\Rightarrow \quad p_k = 2^{P_{\text{odd}} - 4} \cdot 5 = min(p_k) \text{ for } P_{odd}
+\]
+Thus, for any given large \subi{P}{odd}, the iterators $1\leq k_{odd} \leq (P_{odd}-4)$ are valid iterators where a single 3C1 will result in termination at $2^{P_{odd}}$.
+
+Similarly, we can derive for $P_{even}$, k is even and $min(p_k) = 5 \cdot 2^{P_{even}-4}; k=P_{even}-4 $ and $max(p_{k}) =  \frac{(2^{P_{even}}-1)}{3}; k=0 $. We can also show that for any given large $P_{even}$, the iterators $0 \leq k_{even} \leq (P_{even}-4)$ are the candidate iterators that can produce the stopping conditions.
+
+
+
+%\textit{Using the max(pk) definitions for stopping constant P, we can identify the smallest P that could be the candidate stopping constant if \subi{p}{k} was one iteration away from stopping. Assuming $m_i \neq 0$ (not already stopped) and a known k, we can estimate the closest stopping constant \subi{P}{min}. The condition P}
+
+
+
+%    Peven                  Podd
+%min 5*2^(Pe-4); ke=Pe-4    5*2^(P-4); ko=P-4
+%rng 2^k(2^(Pe-ke) - 1)/3   2^k(2^(Po-ko) - 1)/3
+%max (2^P - 4)/3; ke=2      (2^P - 1)/3; ko=1
+
+%First, Pmin > M is obvious. For a given k:
+%ke, 2^ke(2^(Pe-ke) - 1)/3 > M -->
+%    
+
+
+\section{Brute-force 17B}
+A brute-force analysis of every value of \textit{m} up to \supi{2}{34} was carried out, and the resulting [\textit{P, k, n}] were analyzed. The results were grouped into tuples \textit{(P, k)} and further for each tuple, every \textit{n} encountered was stored. For each of these \textit{n}, the minimum, maximum and total number of \textit{m} encountered were also saved. 
+%A further light-weight search was carried out to find $min(m)$ for $P\in [625,660] $ up to $2^{32.88}$. 
+This new set of variables  (P, k, n $\forall m$) generates some new insights.
+%Every \textit{P} $\in$ [4,650] has an associated hailstone number \subi{m}{h} such that it is the smallest number to terminate at P.  \textit{[Verify]}: For each of these \subi{m}{h}, \textit{k} = \subi{k}{max} for \textit{P} and $n = max(n)$ for that particular \textit{(P,k)} tuple. This suggests that hailstone numbers follow a structure and are not resulting from apparently random behavior.
+
+%There are two reasons we explore these observations. The first is that for n=1, and a given stopping power P, there are multiple \textit{`m'} that terminate the sequence exactly at P. Additionally, we can define the upper and lower bounds of the numbers that will stop at a fixed P for n=1. It is important to remember that the hailstone numbers, wherein a number ends up with a large stopping constant P as compared to its neighborhood, will be less than the $min(p_k)$ formulated above. However, we hope to use the bounds to check if we can predict either the hailstone behavior and/or the possibility of finding a stopping constant P in the next iterations.
+
+%IMPORTANT: Move elsewhere: Any seed \textit{'m'} and a subsequent \subi{p}{k} can be represented as $2^M + m_i$ in binary format, where M is the most significant non-zero bit, \subi{m}{i} is the sum of the remaining bits smaller than M. Furthermore, \textit{'m'} may be odd or even. For each iteration, a new M is generated, if 3C1 compose action occurs else it is unchanged. We can also prove that in binary system, the maximum jump \subi{p}{k} can make after a 3C1 is $M+2$. Thus the possibility of \textit{k} being the last iteration is affected by both M and k. $P\geq M+2$
+
+%%%%%%%%%%%%%%%% MAIN TEXT FIGURES %%%%%%%%%%%%%%%
+
+\begin{figure} % Do NOT use \begin{figure*}
+	\centering
+	\includegraphics[width=1.0\textwidth]{Flatlines.png} % for an image file named example_figure.*
+	% Pick an appropriate width - in print, figures are usually one or two columns wide, which can
+	% be approximated by 0.3\textwidth or 0.6\textwidth respectively. Use appropriate label sizes.
+
+	% Captions go below figures
+	\caption{\textbf{Patterns in flatline numbers ($f: n=1$) for $m < 2^{32}$.}
+		Plot shows the root flatline numbers $f_r$ and their associated prime factors. Any $f$ for a specific $P,k$ is found as $f_{r}\cdot2^{k}$ at intersection of P,k where both are either odd or even.}
+	\label{fig:flatline} % give each figure a logical label name
+\end{figure}
+
+\subsection{Flatlines}
+Analysis of every seed $m<2^{32}$ that terminates in $n=1$, revealed a pattern. These numbers are named `flatline' numbers in contrast to `hailstone' numbers. 
+Flatline numbers, while seemingly large, terminate after a single 3C1 operation.
+These numbers contain the distinct binary pattern of alternating `1' and `0' which can then be followed by none or more zeros.
+For trivially obvious reasons, these numbers are therefore able to terminate with a single 3C1 operation.
+For all \subi{P}{even}, the largest flatline number is $\frac{P}{2} - 1$  repetitions of 0b10 and a final 0b1, with a corresponding $k=0$. 
+One way to identify more flatline numbers corresponding to higher values of k up to $k_{max} = P_{even}-4$ is to set the `1' up to the $k_{even}^{th}$ bit to zero\footnote{ The notation follows a zero-order index for k, the lowest bit is bit $k_0$}.
+The largest flatline for any given \subi{P}{odd} is trivially identified as $2 \cdot f_{P_{odd}-1}$, but corresponding to $k=1$. 
+Furthermore, the largest flatline number associated with any \textit{P} is also the largest number that terminates at \supi{2}{P} and with $k=1,  P_{odd}$ and $k=0, P_{even}$ after at least one 3C1 operation (\supi{2}{P} can also be considered to terminate but does not require any operations).
+
+The flatline number for \subi{P}{even} and $k=0$ is defined as a \textit{root flatline} number $f_{r(P_{even})}$. For $k>1$ (and given that `\textit{k}' is odd for \subi{P}{odd} and is even for \subi{P}{even}), then $f_{(P,k)} = 2^{k} \cdot f_{r(P-k)}$.
+This pattern with flatline numbers is visualized  in Figure \ref{fig:flatline}. 
+Consider the single step iteration for flatline numbers using Equation \ref{eq:single_iter}:
+\begin{align}
+    &\text{Where} &p_{k+1} &= 3 \cdot p_k + 2^k \notag\\
+    &\text{} &2^P &= 3 \cdot p_k + 2^k \notag\\
+    &\implies &2^P - 2^k &= 3 \cdot p_k \notag\\
+    &\implies &2^k(2^{P-k} - 1) &= 3 \cdot p_k \notag\\
+    &\implies &(2^{P-k} - 1) &\equiv 0  \text{ (mod 3)} \notag\\
+    &\implies &P-k  &\in 2\mathbb{N}^{+} \notag\\
+    &\text{However }  \forall (P-k)  \in 6\mathbb{N}^{+}: &p_k &\in 3\mathbb{N}^{+}  \label{eq:P-6}
+\end{align}
+The trivial observation about Collatz sequences and equivalently the altered Collatz sequence is that $\forall m\in 3\mathbb{N}^{+}$, never appear in the middle of a sequence due to 3C1. They can be starting seeds only. Combining this with Equation \ref{eq:P-6}, shows that $\forall (P-k)  \in 6\mathbb{N}^{+}$, effectively if $(P-k) \in [6, 12, 18,...]$, \subi{p}{k} is a flatline number which is a multiple of 3. 
+
+There is an further non-trivially discernible pattern related to the other primes that result in the emergence of these flatline numbers. This is left open for future investigation. 
+
+\subsection{Hailstones}
+Hailstone numbers for the original Collatz sequence are traditionally defined as `\textit{subject to multiple descents and ascents}'. 
+However, this is not a formal definition as there is no proper quantification of `multiple'. 
+This presents a challenge in defining and identifying how the behavior of hailstones is presented in the altered Collatz sequence. 
+Lacking a general definition for hailstone numbers, any number m which has sufficiently large k and n and decomposes to a P magnitudes larger than m, can be considered as a hailstone number within the altered Collatz sequence.
+Within this set of numbers, there's an opportunity to define a `grounding' hailstone number \subi{h}{g} as the smallest number that decomposes to a given `\textit{P}'. 
+By this definition, there will be no number smaller than \subi{h}{g} that will satisfy Equation \ref{alg:coll_altered} for the `\textit{P}' associated with \subi{h}{g}. 
+Analysis of the first $2^{32}$ shows multiple patterns for the grounding hailstone numbers \subi{h}{g}.
+
+The first two trivial ones are: for each `$P$', and the associated \subi{h}{g}, $(k,n) = (k_{max},n_{max})$.  The smallest number needs the most 3C1 compose operations and the most overall number of operations to reach $2^P$.
+Also, for a given $h_{g(P)} = m$ for some `$P$', a guaranteed hailstone number for `$P+1$' is $h_{(P+1)} = 2\cdot m$. Thus, given any `$h_{g(P)}$', there is an upper bound for the value of `$h_{g(P+1)}$'.
+
+The more surprising pattern emerges for the lower bound for the value of `$h_{g(P+1)}$'. The initial trivial observation is that if `$h_{g(P)}$' belongs to the \textit{congruence class of 2 modulo 3}, the number $(2 \cdot h_{g(P)}-1)/3$ is: a) an integer; and b) the first 3C1 will transform it into $2\cdot h_{g(P)}$. Thus it presents itself as a valid candidate for $h_{g(P+1)}$.
+The unexpected pattern is that for the first 650 values of P, there is no $h_{g(P+1)} < (2 \cdot h_{g(P)}-1)/3$ 
+
+This observation can be used for predicting the missing $h_{g(P)}, [650<P<700] $ in the brute-force exploration of the first \supi{2}{34} seeds and also beyond. 
+
+
+%Combining these two patterns we can observe that given `$h_g$', we have an established upper bound for the value of `$h_{g(P+1)}$'. 
+%The more surprising pattern emerges from the plot of  $h_g$ for $P<651$. 
+%For a given `$h_{g(P)}$', there is an observable lower bound for the value of `$h_{g(P+1)}$'. It is $\geq \frac{2}{3} \cdot h_{g(P)}$. 
+
+%This allows for prediction of missing $h_{g(P)}, [600<P<661] $ in the brute-force exploration of the first \supi{2}{32} seeds. The prediction approach was necessary for values of P where $h_{g} > 2^{32.88}$ and thus out of bounds of the brute-force checking of the first \supi{2}{32} seeds.
+
+%This suggests the possibility of a loosely coupled relationship between all the grounding hailstones, $\frac{2}{3}\cdot h_{g(P)} \leq  h_{g(P+1)} \leq 2 \cdot h_{g(P)}$ and the tendency of these numbers is to cluster close to the boundaries of the range.
+
+\begin{figure}[t] % Do NOT use \begin{figure*}
+	\centering
+	\includegraphics[width=1.0\textwidth]{Figure_1.png} % for an image file named example_figure.*
+	% Pick an appropriate width - in print, figures are usually one or two columns wide, which can
+	% be approximated by 0.3\textwidth or 0.6\textwidth respectively. Use appropriate label sizes.
+
+	% Captions go below figures
+	\caption{\textbf{Presentation of patterns in grounding hailstones for $m < 2^{34}$.}
+		Plot shows the grounding hailstone numbers for all $P < 651$. Additional hailstones matching the same (P,k,n) tuple are also shown along with relationships (ratios ($h_g$ only), connected ascents or descents). Only $h_{min},h_{max}$ shown for $P>340$. Supplementary material provides interactive graph.}
+	\label{fig:fig_3m2} % give each figure a logical label name
+\end{figure}
+
+\subsubsection{Hailing Hailstones}
+The plot of the grounding hailstones ($ log_2(h_g)$ vs P)  exhibits hailstone-like properties (ascents and descents) as P increases. Analysis of these numbers shows the presence of certain patterns.
+
+All three congruence classes modulo 3 appear as grounding hailstones. 
+For every $h_{g(P)}$ which belongs to congruence class 2, the subsequent $h_{g(P+1)}$ is always the smaller number $(2\cdot h_{g(P)}-1)/3$.
+In cases where the subsequent $h_{g(P+1)}$ also belongs to the same congruence class, a descending ladder is observed, e.g. for P=584, $h_{g(584)}=1633282217$ is the start of a 9 step descent.
+The descent continues till the next $h_{g(P+1)}$ belongs to another congruence classes. 
+
+For the other two congruence classes, the next $h_{g(P+1)}$ can be either exactly $2 \cdot h_{g(P+1)}$ or is a number within the range $[(2 \cdot h_{g(P)}-1)/3, 2 \cdot h_{g(P)}]$ with saturation towards the extreme ends (See Figure \ref{fig:fig_3m2}).
+
+
+
+%Whenever $h_{g(P)}$ belongs to the congruence class of 2 modulo 3, the subsequent $h_{g(P+1)}$ is smaller ($= (2\cdot h_{g(P)-1)/3}$. Multiple times, this will result in 
+
+%There are descending ladders, where the subsequent \subi{h}{g} is smaller and seem collinear on \subi{log}{2} scales. 
+%To understand this behavior, the set was split into three subsets. 
+%The first subset is $\forall \text{ } h_g \in \mathbb{Z}^{+} \mid h_g \bmod 3 = 2 $. Consecutive \subi{h}{g} conform to the pattern of $h_{g(P+1)} = \frac{2 \cdot h_{g(P)} -1 }{3}$. 
+%This does not continue indefinitely, but if the terminating \subi{h}{g} which is not part of the $ Mod 3 \equiv 2 $ subset is added to the subset, a new pattern emerges as shown in Figure \ref{fig:fig_3m2}.
+%A visual inspection would reveal many collinear points, with a descending trend. 
+%However, the co-linearity in \subi{log}{2} is limited when triangle area checks are performed (for collinear points, the area of the triangle containing the three points would be zero, but limited by precision of \subi{log}{2} computations). 
+%Even then, there is an obvious trend that if $h_{g(P)} \bmod 3 \equiv 2 $, the subsequent grounding hailstone is: $h_{g(P+1)} = \frac{2 \cdot h_{g(P)} - 1 }{3}$. The pattern breaks when  $h_{g(P+i)} \bmod 3 \not\equiv 2$. 
+
+%The remaining two subsets elude a simple consistent behavior. Their consecutive \subi{h}{g(P+1)} could be any value with the range $[\frac{2}{3} \cdot h_{g(P)}, 2 \cdot h_{g(P)}]$, including $h_{g(P+1)} = \frac{2 \cdot h_{g(P)} +1 }{3}$.  
+
+
+
+%All the $h_{g(P)}$ end up with $k = k_{max}$ associated with \textit{P} and the associated $n = n_{max}$ also shows a tendency to grow at a sustained rate.
+
+\subsection{Observations - On Secluded Loops}
+As defined previously, secluded loops consists of a sequence of M that can only be generated by Collatz operation on the numbers within the loop itself.
+To consider a counter example, first consider that all M can be represented either as $3\cdot x+1$, $3\cdot x+2$ or $3\cdot x$. These three congruence classes encompass all $Z^+$. 
+Now, consider flatline numbers which takes the form $f = ((10)^n1(0)^m)_2$. $f$ requires only one 3C1 operation at some $k^{th}$ position to terminate, i.e., $3f+2^k =  2^p = 1<<p$ .
+$\forall (3x+1): \\
+\exists x \mid (x << p) + f \\
+\implies 3\cdot(x<<p) + 3\cdot f + 2^k \\
+\implies (3\cdot x)<<p + 2^p \\
+\implies (3\cdot x)<<p + 1<<p \\
+\implies (3\cdot x+1)<<p 
+$
+
+So, if M (within a secluded loop) belongs to the congruence class of 1 mod 3 and closes at $M<<p$, there should exist a large number of flatline numbers apart from $M<<n; n>p$ which all have M as the next Collatz sequence number. 
+
+
+Similarly:
+$\forall (3x+2): \\
+\exists x \mid (x << p) + f \\
+\implies 3\cdot(x<<p) + 3\cdot f + 2^k \\
+\implies (3\cdot x)<<p + 2^p+1 \\
+\implies (3\cdot x)<<p + 2<<p \\
+\implies (3\cdot x+2)<<p 
+$
+
+Finally, due to the nature of the transform (3C1 or 3c1), no $3 \cdot x$ can be ever part of the loop. It can be a starting seed but not a loop element.
+Now, if an M is part of a closed loop of length K,
+where K is the total number of iterations (both 3c1 and k0) before M is encountered again,
+then in the altered format, we see M appear as $M<<K $.
+ However using the flatline driven approach, $M<<K$ can be constructed for any given K through a number of flatline numbers equal to all flatline numbers for $2^K$.
+ Thus every M within a loop has more than one number that results in M after one operation.
+
+ This proves that secluded loops with a single sequence of unique numbers does not exist.
+ While `hairy' loops are not excluded, `secluded' loops cannot exist.
+ Further, for all flatline numbers which are 0 mod 3, this is a single length sequence before entry into the loop if it ever exists.
+ However, for other flatline numbers which are not multiples of 3, there are multiple entry points into the `hairy' loop if it ever exists.
+
+\subsection{Nature of tuples (P, k, n)}
+During the brute-force analysis in the previous section the results were tabulated using the tuple (P, k, n) for each positive integer. 
+Instead of storing every integer and its resulting tuple, each unique tuple was stored with the minimum, maximum and total number of integers that produced the tuple\footnote{This produces an incomplete picture for higher order tuples as $ m>2^{33}$ also produce these tuples. 
+But it serves as an adequate check to account for all $2^{33}$ integers.}. 
+These tuples were analyzed to explore their nature. 
+For $P>7$, patterns start to become apparent. 
+As previously demonstrated, for $P_{odd}$, \(k \equiv 1 \pmod 2\) and for $P_{even}$, \(k \equiv 0 \pmod 2\). 
+Furthermore, $k{max} = P-4$. 
+All tuples with the format $(P, k, 1)$ have only one source number each which happens to be a flatline number. 
+This becomes apparent from the fact that there is only one possible value of K (in Equation \ref{eq:alt_kres}) when $n=1$. 
+
+With $P-k \equiv 0\text{ (mod 6)} $, only one tuple associated with a flatline number is observed. This is analytically expected.
+Assume $n>1$ for some P and $P-k \equiv 0 \text{ (mod 6)}$.
+
+$\implies 2^P = 3^N\cdot m+  (2^k + 3\cdot2^{k-r1} + 3^2 \cdot2^{k-r2} + 3^3\cdot2^{k-r3}+...)  $
+
+$\implies 2^P-2^k \equiv 3\cdot2^{k-r1} \text{ (mod 9)}$
+
+But $P-k \equiv 0 \text{ (mod 6)} \implies 2^P - 2^k \equiv 0 \text{ (mod 9)} $
+
+Since $3\cdot 2^{k-r1} \not\equiv 0 \text{ (mod 9)}$, $n>1$ does not have solutions for any P when $P-k \equiv 0\text{ (mod 6)} $.
+
+This explains why there is only tuple and one value whereas for other valid k (odd/even depending on P), one or more values of n are observed. 
+The $2^{34}$ integers processed are grouped into a surprisingly few unique tuples (18564 to be precise). 
+This is a reduction down to 0.00011\%. 
+Compared to this, the density of primes for the same range is ~4.44\%. The nature of (k, n) and its relationship to P is used to derive the next observation.
+
+\section{Geometric Representation}
+\subsection{Binary weight classes \(\mathcal W_{k,n}\)}
+
+Recall Equation \ref{eq:alt_kres}, $k$ represents the zero-order position of the last bit processed to reach $2^P$ and n represents the number of 3C1 operations performed within those bits. 
+While storing as a tuple, there is a loss of information about the exact positions at which 3C1 were performed. The $(k,n)$ can be formalized in the way presented below.
+
+Let \(w(z)\) denote the Hamming weight of \(z\). This is the $n$ within the $(k,n)$.
+For \(k \in \mathbb{N}_0\) and \(1 \leq n \leq k+1\), define
+\[
+\mathcal{W}_{k,n}
+=
+\left\{
+z \in \mathbb{Z}^{+} :
+2^k \leq z < 2^{k+1},\;
+w(z)=n
+\right\}.
+\]
+
+Here \(k\) denotes the zero-indexed position of the most
+significant bit, so that \(z\) has binary length \(k+1\) and n is represented by \(w(z)\).
+
+Every \(z \in \mathcal{W}_{k,n}\) admits a unique representation
+\[
+z = \sum_{j=1}^{n} 2^{i_j},
+\qquad
+k=i_1>i_2>\cdots>i_n\geq 0.
+\]
+
+Consequently,
+\[
+\left|\mathcal{W}_{k,n}\right|
+=
+\binom{k}{n-1}.
+\]
+
+The set-bit density of \(z\) is defined as
+\[
+\rho(z)=\frac{w(z)}{k+1}=\frac{n}{k+1},
+\qquad 0<\rho(z)\leq 1.
+\]
+
+\subsection{Weighted binary transformation}
+\subsubsection{Formalizing K}
+To build K from Equation \ref{eq:alt_kres}, further assume the following.
+Let \(e \in \mathbb{R}^{+}\).
+For \(z \in \mathcal{W}_{k,n}\), define
+\[
+H_e(z)
+=
+\sum_{j=1}^{n} e^{j-1}\cdot 2^{i_j},
+\qquad
+k=i_1>i_2>\cdots>i_n\geq 0.
+\]
+This is the general form of the equation. 
+For Collatz sequences, $e = 3$. Hence: 
+\[
+K
+=
+H_3(z)
+=
+\sum_{j=1}^{n} 3^{j-1}\cdot 2^{i_j}
+\]
+Each set bit is weighted according to its absolute position
+\(i_j\) and its ordinal position \(j\), counted from the
+most significant bit.
+
+Retaining general form for $H_e$, define the image of \(\mathcal{W}_{k,n}\) under \(H_e\) as
+\[
+\mathcal{H}_e(k,n)
+=
+\left\{
+H_e(z) : z \in \mathcal{W}_{k,n}
+\right\}.
+\]
+
+\subsubsection{Binary extension classes \(\mathcal E_{r}\) }
+Normally, Collatz sequences are treated as a group of numbers that emerge as a result of successive operations. 
+Comparability to that approach can be maintained by define the \(r\)th extension of
+\(\mathcal{W}_{k,n}\) as
+\[
+\mathcal{E}_r(\mathcal{W}_{k,n})
+=
+\left\{
+x + 2^k y :
+x \in \mathcal{W}_{k,n},\;
+y \in \mathbb{N}_0,\;
+w(y) = r
+\right\}.
+\]
+
+In particular,
+\[
+\mathcal{E}_0(\mathcal{W}_{k,n}) = \mathcal{W}_{k,n},
+\]
+and
+\[
+\mathcal{E}_1(\mathcal{W}_{k,n})
+=
+\left\{
+x + 2^j :
+x \in \mathcal{W}_{k,n},\;
+j \geq k
+\right\}.
+\]
+
+For \(z \in \mathcal{E}_r(\mathcal{W}_{k,n})\),
+\[
+z \bmod 2^k \in \mathcal{W}_{k,n},
+\qquad
+w(z) = n+r.
+\]
+
+\subsection{Cartesian Family}
+The tuple approach intends to chart a different direction than the standard approach. To this effect, let \(f:\mathbb{Z}^{+}\to\mathbb{Z}^{+}\) be a gradient function.
+Each binary weight class \(\mathcal{W}_{k,n}\) induces a finite family of parallel lines
+\[
+\mathcal{L}_{k,n}
+=
+\left\{
+L_z:y=f(n)x+H_e(z),\;
+z\in\mathcal{W}_{k,n}
+\right\}.
+\]
+
+All members of \(\mathcal{L}_{k,n}\) share the gradient
+\(f(n)\), with intercepts determined by
+\(\mathcal{H}_e(k,n)\).
+Once again, the generalization $f(n)$ is replaced by $3^n$ for the Collatz sequence, giving:
+\[
+\mathcal{L}_{k,n}
+=
+\left\{
+L_z:y=3^nx+H_3(z),\;
+z\in\mathcal{W}_{k,n}
+\right\}.
+\]
+
+\subsection{Intersection with $2^P$}
+
+For \(P\in\mathbb{Z}^{+}\), define the horizontal reference line
+\[
+\mathcal{R}_P:\quad y=2^P.
+\]
+
+The intersection of \(L_z\in\mathcal{L}_{k,n}\) with
+\(\mathcal{R}_P\) satisfies
+\[
+2^P=3^nx+H_3(z).
+\]
+
+For \(f(n)\neq 0\), the corresponding abscissa is
+\[
+x=\frac{2^P-H_3(z)}{3^n}.
+\]
+
+Restricting attention to positive integer abscissae,
+define the intersection set
+\[
+\mathcal{X}_{k,n}(P)
+=
+\left\{
+x\in\mathbb{Z}^{+} :
+2^P-3^nx\in\mathcal{H}_3(k,n)
+\right\}.
+\]
+
+\subsection{Admissibility constraints}
+
+For \(P\in\mathbb{Z}^{+}\), define the set of admissible
+index pairs
+\[
+\mathcal{A}(P)
+=
+\left\{
+(k,n)\in\mathbb{N}_0\times\mathbb{Z}^{+} :
+\begin{array}{l}
+0\leq k\leq P-4,\\
+k\equiv P\pmod{2},\\
+1\leq n\leq k+1
+\end{array}
+\right\}.
+\]
+
+The corresponding family of admissible lines is
+\[
+\mathcal{L}(P)
+=
+\bigcup_{(k,n)\in\mathcal{A}(P)}
+\mathcal{L}_{k,n}.
+\]
+
+The set of admissible positive integer abscissae is
+\[
+\mathcal{X}(P)
+=
+\bigcup_{(k,n)\in\mathcal{A}(P)}
+\mathcal{X}_{k,n}(P).
+\]
+
+\subsection{Reconstruction}
+
+Given \(P\in\mathbb{Z}^{+}\), determine the positive integer
+solutions \(x\) of
+\[
+2^P
+=
+3^nx+
+\sum_{j=1}^{n}3^{j-1}\cdot 2^{i_j},
+\]
+subject to
+\[
+(k,n)\in\mathcal{A}(P),
+\qquad
+k=i_1>i_2>\cdots>i_n\geq 0.
+\]
+
+For a general solution, \(e\in\mathbb{Z}^{+}\) and
+\(f:\mathbb{Z}^{+}\to\mathbb{Z}^{+}\),
+the existence of a positive integer solution is equivalent
+to the existence of some \(z\in\mathcal{W}_{k,n}\),
+with \((k,n)\in\mathcal{A}(P)\), and with $e=3$, $f=3^n$ satisfies
+\[
+H_3(z)\equiv 2^P\pmod{3^n}
+\]
+and
+\[
+H_3(z)<2^P.
+\]
+
+\subsubsection{End of Line}
+Given the technical language and LaTeX notation needed to describe this section, ChatGPT was used to build the text with successive prompts. At this point in the section, ChatGPT was asked to consider the conditions under which the entire Z+ would effectively appear on the intersections of $2^{p}$ and the family of lines. It identified that every generating integer $z$ admits an intersection at some admissible exponent $p$. During its reasoning, it tried to generalize closure on $x$ and used $f(n) = 3^n$ and $e=3$ as sample values and stumbled into what it identified as the accelerated Collatz map (Equation \ref{eq:orig}. It called Equation \ref{eq:alt_algo} a static, constrained exponential Diophantine problem and suggested four options for further analysis:
+\begin{itemize}
+    \item - Iterated function systems.
+    \item - Self-similar sets.
+    \item - Affine dynamical systems.
+    \item - Fractal geometry.
+\end{itemize}
+As such, this is where this work is stopped as it strays deep into mathematical concepts that the author has no idea about and has no intention of currently studying. It is very likely that everything noted above is already well known within the community. Maybe it is not. 
+The one last hand-wavy note is that the altered algorithm always nulls the nibbles it operates on. The carry and exponentiation only affect the higher order nibbles. But every such operation is a pass-through operation for any individual nibble.
+When it is the turn of the nibble at any position to be operated upon, it will always null out. Given that there will always be magnitudes of zeros that can be appended to the higher order side of any number and the number of 3C1 operations always less than k, eventually the iterator has to win and any imaginable number will terminate. But this is (sic) a conjecture.
+
+\section{Conclusion}
+Overall, an alternative way of representing Collatz sequence is explored. Based on this exploration, there's no definite conclusion of termination and a counter-example is also found lacking. However, observations about absence of secluded loops, patterns in hailstone behavior, a Diophantine equation version and a geometrical formulation are identified. Future work may benefit from extension in case previously unknown insights have been described.
+
+
+%%%%%%%%%%%%%%%% REFERENCES %%%%%%%%%%%%%%%
+
+\clearpage % Clear all remaining figures and tables then start a new page
+
+% The list of references goes after the main text and before the acknowledgements
+% When preparing an initial submission, we recommend you use BibTeX, like this:
+%
+
+
+% After the paper has completed peer review and been revised ready for acceptance,
+% you should comment out the lines above and copy-paste the contents of your .bbl
+% file here instead. This will help ensure that our conversion software works correctly.
+% Remember to re-run BibTeX first - check the timestamp!
+%
+% Example of the first three entries copy-pasted from science_template.bbl:
+%
+%\begin{thebibliography}{1}
+%
+%\bibitem{example}
+%A.~N. {Author}, An example reference. \emph{Journal of Improbable Research}
+%  \textbf{1}, 67 (2020).
+%
+%\bibitem{example2}
+%F.~M. {Surname}, S.~{Author}, A second example. \emph{Interesting Research
+%  Letters} \textbf{32}, 897 (2019).
+%
+%\bibitem{example_preprint}
+%P.~{One}, P.~{Two}, P.~{Three}, {An unpublished preprint}. \emph{preprint}
+%  (2021), arXiv:2101.12345.
+%
+%\end{thebibliography}
+
+
+%%%%%%%%%%%%%%%% ACKNOWLEDGEMENTS %%%%%%%%%%%%%%%
+
+\section*{Acknowledgments}
+To the overly patient wife and kids, I promise to stop drawing 1s and 0s on every available whiteboard in the house.
+
+%%%%%%%%%%%%%%%% SUPPLEMENT LIST %%%%%%%%%%%%%%%
+
+% List the contents of your Supplementary Materials, including the numbers of any
+% supplementary figures, tables, external data files etc. and any references that are
+% cited only in the supplement. In this example, refs. 7-8 are cited only in the supplement.
+% Fill out your numbers accordingly and delete any lines that aren't applicable.
+\subsection*{Supplementary materials}
+Available at \href{https://github.com/AbeLancs/2powP-eq-3pown-m-plus-K}{https://github.com/AbeLancs/2powP-eq-3pown-m-plus-K}
+
+%%%%%%%%%%%%%%%% END OF MAIN TEXT %%%%%%%%%%%%%%%
+
+
+% Do NOT include a reference list in the supplement.
+% All references must be in a single list at the end of the main text.
+% The copyeditors will ensure that the correct reference list appears with each version of the paper
+% (print, HTML, PDF, mobile app, metadata for bibliographic databases etc.)
+
+\end{document}
+% End of science_template.tex
