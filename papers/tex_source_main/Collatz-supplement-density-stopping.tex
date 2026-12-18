@@ -1,0 +1,75 @@
+% Manuscript insert following the density argument. Requires amsmath.
+\subsection*{Supplementary result S1. A density test for inductive verification}
+
+The following computational corollary applies Rozier's finite product
+identity [1, Lemma 2.5] to a prefix of the iterator word. It allows an
+inductive check to stop as soon as the prefix certifies descent.
+
+Let $x>1$ be a positive integer. Write $u_0=x$ and $u_{i+1}=T(u_i)$,
+where $T(u)=u/2$ for even $u$ and $T(u)=(3u+1)/2$ for odd $u$.
+In the division-free representation $p_i=2^iu_i$, let $n_j=w(z_j(x))$
+count the active operations among positions $0,\ldots,j-1$.
+The test uses the prefix length $j$ without requiring the terminal exponent $P$.
+
+\paragraph{Computational corollary.}
+If for some $j\geq1$
+\[
+ \frac{n_j}{j}<\rho_c(x):=\frac{\ln 2}{\ln(3+1/x)},
+\]
+then $u_i<x$ for some $1\leq i\leq j$.
+Consequently, if every positive integer smaller than $x$ has already
+been verified to reach unity, verification of $x$ may stop at $j$.
+
+\paragraph{Proof.}
+Suppose instead that $u_i\geq x$ for all $0\leq i\leq j$.
+For each odd input the factor $3+1/u_i$ is at most $3+1/x$.
+Multiplying the successive ratios gives
+\[
+ 1\leq\frac{u_j}{x}
+ =2^{-j}\prod_{\substack{0\leq i<j\\u_i\ \mathrm{odd}}}
+ \left(3+\frac1{u_i}\right)
+ \leq 2^{-j}(3+1/x)^{n_j}<1,
+\]
+a contradiction. At the first descent the trajectory enters the
+verified range, so its remaining iterates reach unity by determinism.
+
+\paragraph{Relation to earlier bounds.}
+Rozier and Terracol [2, Corollary 4.3, Eq.~(11)] consider prefixes
+with $3^{n_j}<2^j$ and $u_j\geq x$. For $n_j>0$ they obtain
+$n_j/j\geq\ln 2/\ln(3+1/h)$, where $h$ is the harmonic mean of
+the odd inputs. The test above implies $3^{n_j}<2^j$. If no descent
+has occurred, then $u_j\geq x$ and $h\geq x$, so their lower bound
+also rules out a trigger under that assumption. Monks and Yazinski
+[3, Lemma 4.2] give the corresponding asymptotic lower bound for
+an orbit bounded away from zero.
+
+\paragraph{Exact test.}
+For this application, define the density stopping time by
+\[
+ \sigma_\rho(x)=\min\{j\geq1:(3x+1)^{n_j}<2^j x^{n_j}\},
+ \qquad \min\varnothing=\infty .
+\]
+This integer comparison avoids rounding. The test uses only $x,j,n_j$
+once the prefix is known. It certifies a descent by $j$, which may have
+occurred earlier. Direct comparison of iterates can detect descent
+at least as early. The corollary gives no universal bound on
+$\sigma_\rho$ and makes no claim of a computational speed advantage.
+
+\paragraph{Example.}
+For $x=13\,371\,194\,527$, the full trajectory has
+$(P,k,n)=(755,751,455)$. The first strict inequality occurs at
+$j=62$, with $n_{62}=39$ and last active position $60$.
+Here $39/62<\rho_c(x)$ and $u_{62}=11\,750\,041\,759<x$.
+The first descent and density test coincide. Under the induction
+hypothesis, verification can omit the remaining $693$ positions.
+
+\paragraph{References.}
+\begin{enumerate}
+\renewcommand{\labelenumi}{[\arabic{enumi}]}
+\item O.~Rozier, \emph{The $3x+1$ Problem: A Lower Bound Hypothesis},
+Lemma 2.5, Eq.~(11).
+\item O.~Rozier and C.~Terracol, \emph{Paradoxical behavior in Collatz
+sequences}, arXiv:2502.00948 (2025), Corollary 4.3.
+\item K.~G.~Monks and J.~Yazinski, \emph{The Autoconjugacy of the
+$3x+1$ Function} (2004), Lemma 4.2.
+\end{enumerate}

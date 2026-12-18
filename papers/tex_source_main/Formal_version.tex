@@ -1,0 +1,527 @@
+% Compile twice with pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,tabularx,fancyhdr,xcolor}
+\usepackage[margin=27mm,headheight=15pt]{geometry}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={An attempt to prove the Collatz conjecture by a division-free binary scan}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\tightlist}{\setlength{\itemsep}{0pt}}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape A division-free approach to the Collatz conjecture}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\raggedbottom
+\widowpenalty=8000 \clubpenalty=8000
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries An attempt to prove the Collatz conjecture\\[4pt] by a division-free binary scan\par}
+\medskip
+Formalized version \\
+A. Karnik. 2026
+\end{center}
+\begin{abstract}
+We attempt to prove the Collatz conjecture by replacing division with a scan of successive binary digits. The conjecture becomes the assertion that every positive starting integer reaches a power of two in the scan. We encode the active positions by a finite binary word and characterise the starts that realise this word up to first termination. Every nonempty word of weight \(N\) occurs at infinitely many terminal exponents, in an arithmetic progression of difference \(2\cdot3^{N-1}\). The proof attempt fails at the converse step. Given an arbitrary start, we cannot show that any finite word takes it to a power of two. We report further observations on single-operation trajectories, predecessors of hypothetical cycles, successive minimum starts and the positions of their final operations.
+\end{abstract}
+\noindent\textbf{Keywords.} Collatz map, parity vectors, first arrival, inverse iteration.
+
+\section{Introduction}
+The accelerated Collatz map \(T\) sends an even integer \(x\) to \(x/2\) and an odd integer to \((3x+1)/2\) \cite{BL}. Let \(\mathcal M_P\) consist of the positive integers that first reach \(1\) after exactly \(P\) applications of \(T\), with \(\mathcal M_0=\{1\}\). Every level contains \(2^P\). Write \(G(P)=\min\mathcal M_P\).
+
+Our aim is to prove that every positive integer eventually reaches unity. In the notation above, the required statement is
+\begin{equation}\label{goal}
+ \bigcup_{P\ge0}\mathcal M_P=\mathbb Z^+.
+\end{equation}
+We try to establish \eqref{goal} by representing the terminating trajectories explicitly. Multiplying the \(i\)th iterate by \(2^i\) removes the divisions. The positions at which an odd input occurs then determine an affine function of the starting integer. If we could show that every start lies under an intersection of one of these graphs with a power of two, subject to the first-arrival condition, the conjecture would follow.
+
+The affine formula for a finite parity vector \cite{HH} and the modular inversion used in the Wirsching--Goodwin representation \cite{DP} allow us to carry out this construction for any prescribed word. The difficulty is that the construction chooses the starting integer along with the terminal exponent. Section~\ref{failure} identifies the missing implication and illustrates it for the start \(11\).
+
+The rest of the paper records observations made during the attempt. We examine whether prescribing a binary suffix can connect trajectories to unity, then study the least members of the sets \(\mathcal M_P\). We distinguish the exact recurrence for these minima from a conjecture about their operation counts and final positions. The residue estimates in Appendix~\ref{cp11} are conditional.
+
+
+\section{Binary scan and affine representation}\label{cp1}
+Let \(\nu_p(a)\) denote the exponent of a prime \(p\) in a positive integer \(a\). Starting at \(M_0=x\), define
+\[
+ Z_i=\left\lfloor M_i/2^i\right\rfloor\bmod 2,\qquad
+ M_{i+1}=\begin{cases}
+ M_i & Z_i=0,\\
+ 3M_i+2^i & Z_i=1.
+ \end{cases}
+\]
+The scan advances one position at each step. We call position \(i\) active if \(Z_i=1\). The stopping rule is first arrival at a power of two, including at time zero.
+
+\begin{proposition}\label{scale}
+The continued scan satisfies \(M_i=2^iT^i(x)\). Its first terminal value is \(2^P\) if and only if \(x\in\mathcal M_P\).
+\end{proposition}
+\begin{proof}
+The identity holds at zero. If \(M_i=2^iu\), then \(Z_i\) is the parity of \(u\), and both branches yield \(M_{i+1}=2^{i+1}T(u)\). If the first power occurs at time \(h\) and equals \(2^P\), then \(T^h(x)=2^{P-h}\). The next \(P-h\) steps halve this value until first arrival at unity. Conversely, \(T^P(x)=1\) implies \(M_P=2^P\), and the preceding argument identifies the exponent of the first power with the first arrival time.
+\end{proof}
+
+Omitting unchanged values gives \(m\mapsto3m+2^{\nu_2(m)}\) \cite{A302338,A401146,MSE}. For example, the scan from \(7\) gives
+\[
+7,\ 22,\ 68,\ 208,\ 208,\ 640,\ 640,\ 640,\ 2048.
+\]
+The repeated values record the skipped positions. The last update is at \(k=7\), whereas the terminal exponent is \(P=11\).
+
+\subsection{Operation words}
+Let \(Z_i\) indicate whether a \(active\) operation occurs at position \(i\). For a trajectory with at least one such operation, let \(k\) be its last active position. Encode the operation positions by
+\[
+z=\sum_{i=0}^{k}Z_i2^i,\qquad Z_k=1,\qquad N=w(z),
+\]
+where \(w\) denotes Hamming weight. The integer \(z\) encodes the operations performed on \(x\). Its bits need not coincide with those of \(x\).
+
+For \(k\in\mathbb N_0\) and \(1\le N\le k+1\), define
+\[
+W_{k,N}=\{z\in\mathbb Z^+:2^k\le z<2^{k+1},\ w(z)=N\}.
+\]
+Every member has a unique representation
+\[
+z=\sum_{j=1}^{N}2^{i_j},\qquad k=i_1>i_2>\cdots>i_N\ge0.
+\]
+The remaining \(N-1\) positions can be chosen in \(\binom{k}{N-1}\) ways. Thus
+\[
+|W_{k,N}|=\binom{k}{N-1},\qquad \rho(z)=\frac{N}{k+1}.
+\]
+Here \(\rho\) is the set-bit density through the last active position, corresponding to the ones-ratio of a finite parity word \cite{Rozier}.
+
+For \(e>0\) define
+\[
+H_e(z)=\sum_{j=1}^{N}e^{j-1}2^{i_j},\qquad H_e(0)=0,
+\]
+and write its image on the weight class as
+\[
+\mathcal H_e(k,N)=\{H_e(z):z\in W_{k,N}\}.
+\]
+Each contribution depends on the absolute position \(i_j\) and the ordinal position \(j\), counted from the most significant bit. In particular, \(H_1(z)=z\). For Collatz trajectories,
+\[
+K=H_3(z)=\sum_{j=1}^{N}3^{j-1}2^{i_j}.
+\]
+The operation at \(i_j\) adds \(2^{i_j}\), which is multiplied by three by each of the \(j-1\) later operations. This gives the additive term of Halbeisen and Hungerbühler \cite[§2]{HH} in descending set-bit order.
+
+Consequently, for a word realised by \(x\in\mathcal M_P\),
+\begin{equation}\label{terminal}
+ 2^P=3^Nx+K,\qquad K=H_3(z).
+\end{equation}
+In chronological order, the contribution from an active position \(i\) is \(2^i3^{N-1-i+c_i}\), where \(c_i\) counts the inactive positions before \(i\). Indeed, \(i-c_i\) active positions precede it. The same identity appears in \cite{A400965}, with a related odd-start representation in \cite{Burson}.
+
+\begin{example}\label{eleven}
+For \(x=11\) the active positions give \(z=1+2+8+64=75\). Reading them from highest to lowest gives
+\[
+ K=64+3\cdot8+9\cdot2+27=133,\qquad 3^4\cdot11+133=2^{10}.
+\]
+\end{example}
+
+\subsection{Concatenation and parallel lines}
+For \(r\in\mathbb N_0\) define
+\[
+\mathcal E_r(W_{k,N})=\{u+2^{k+1}v:u\in W_{k,N},\ v\in\mathbb N_0,\ w(v)=r\}.
+\]
+The shift is \(k+1\) because position \(k\) is occupied. For \(z=u+2^{k+1}v\) the two blocks have disjoint support, so
+\[
+z\bmod 2^{k+1}=u,\qquad w(z)=N+r.
+\]
+In particular, \(\mathcal E_0(W_{k,N})=W_{k,N}\) and
+\[
+\mathcal E_1(W_{k,N})=\{u+2^j:u\in W_{k,N},\ j>k\}.
+\]
+The added bits increase every ordinal position in the original block by \(r\). Therefore
+\[
+H_e(u+2^{k+1}v)=e^rH_e(u)+2^{k+1}H_e(v).
+\]
+For \(e=3\) this is the concatenation identity in \cite[p. 228]{HH}. The extension class describes possible binary words. Whether a given starting integer follows an extended word is a separate arithmetic question.
+
+For \(z\in W_{k,N}\) write \(L_z(x)=3^Nx+H_3(z)\). Appending an active position \(j>k\) gives \(L_{z+2^j}(x)=3L_z(x)+2^j\). For a realised word, \(L_z(x)=M_{k+1}\).
+
+\begin{proposition}
+For fixed \(k,N\), the graphs of \(L_z\), \(z\in W_{k,N}\), form a family of exactly \(\binom{k}{N-1}\) distinct parallel lines.
+
+\end{proposition}
+\begin{proof} All gradients equal \(3^N\). In \(H_3(z)\) the term with the smallest bit position is \(3^{N-1}2^{i_N}\). Every other term is divisible by \(2^{i_N+1}\), so the exponent of two dividing \(H_3(z)\) is exactly \(i_N\). Equal intercepts therefore have the same \(i_N\). Subtracting the common term and repeating recovers all positions uniquely. The claim follows from the cardinality of \(W_{k,N}\). This argument also applies to positive odd integer weights, but does not assert injectivity for arbitrary real \(e\). \end{proof}
+
+\section{First termination and periodicity}\label{cp9}
+More generally, replacing \(3^N\) by a positive integer \(f(N)\) and \(H_3\) by \(H_e\) for a positive integer \(e\) gives a line \(y=f(N)x+H_e(z)\). Its intersection with \(y=2^P\) has a positive integer abscissa precisely when \(H_e(z)<2^P\) and \(H_e(z)\equiv2^P\pmod{f(N)}\). We use the Collatz parameters in what follows.
+
+The intersection of \(y=L_z(x)\) with \(y=2^P\) has abscissa
+\[
+ x_z(P)=\frac{2^P-H_3(z)}{3^N}.
+\]
+An integer intersection can record a continuation past an earlier power. For instance, \(3\cdot 1+1=4\), although the start \(1\) is already terminal. The following criterion removes precisely such continuations among positive integer intersections.
+
+\begin{theorem}[First termination]\label{first}
+A word \(z\in W_{k,N}\) is realised up to first termination at \(2^P\) by a positive start if and only if
+\begin{equation}\label{admit}
+ k\le P-4,\qquad H_3(z)<2^P,\qquad H_3(z)\equiv2^P\pmod{3^N}.
+\end{equation}
+The start is then \(x_z(P)\), and \(P\equiv k\pmod2\).
+\end{theorem}
+\begin{proof} For any such trajectory, the value immediately before the final operation is \(2^k(2^{P-k}-1)/3\). Positivity and integrality force \(P-k\) to be positive and even. A gap of two would make the preceding value \(2^k\), already terminal. Hence \(k\le P-4\). The operation count is between one and \(k+1\), and expansion of the operations gives \(2^P=3^Nx+H_3(z)\). This gives the remaining conditions.
+
+Conversely, take a word satisfying \eqref{admit} and put \(x=x_z(P)\). For any nonempty remaining word \(u\) of weight \(q\), write the remaining identity as \(2^P=3^q a+H_3(u)\), initially with \(a=x\) and \(u=z\). Let \(i\) be its lowest set bit. Since \(i<P\) and \(H_3(u)\) is divisible by exactly \(2^i\), the same is true of \(a\). The next active position is therefore \(i\). Removing that bit gives
+\[
+2^P=3^{q-1}(3a+2^i)+H_3(u-2^i).
+\]
+Repeating this argument realises the full word and ends at \(2^P\). If a power of two had been reached earlier, continuing the scan from there would move from each power \(2^i\) to \(2^{i+2}\). The last active position would then be \(P-2\), contrary to \(k\le P-4\). Thus the intersection represents first termination. \end{proof}
+
+\subsection{A fixed word}\label{cp10}
+Put \(K=H_3(z)\). Since \(K\equiv2^k\pmod3\), it is a unit modulo \(3^N\). The modular inversion used below also occurs in Daudin and Pierre \cite[p.~8]{DP} for odd starts and in the inverse-vector construction of Monks \cite[Lemma~3.4]{Monks}. Shifting every active position by \(s\) multiplies both \(K\) and the start by \(2^s\) and increases \(P\) by \(s\).
+
+\begin{theorem}[Terminal exponents]\label{period}
+Fix \(z\in W_{k,N}\) and let \(\tau_N=2\cdot3^{N-1}\). There is a unique integer \(\lambda_N(z)\) in \([0,\tau_N-1]\) such that
+\[
+2^P\equiv K\pmod{3^N}
+\quad\Longleftrightarrow\quad
+P\equiv\lambda_N(z)\pmod{\tau_N}.
+\]
+
+The terminal exponents for \(z\) are exactly \(P_0+t\tau_N\), \(t\in\mathbb N_0\), where
+\[
+ B_z=\max\{k+4,\lfloor\log_2 K\rfloor+1\},\qquad
+ P_0=\lambda_N(z)+\tau_N\left\lceil\frac{B_z-\lambda_N(z)}{\tau_N}\right\rceil .
+\]
+\end{theorem}
+\begin{proof}
+The order of \(2\) modulo \(3\) is two. For \(j\ge0\),
+\(\nu_3(4^{3^j}-1)=j+1\). Indeed the initial difference is \(3\), and cubing \(1+3^au\) with \(a\ge1\) and \(3\nmid u\) raises the valuation of its difference from unity by exactly one. Hence the order modulo \(3^N\) is \(2\cdot3^{N-1}\), the size of the unit group. This proves existence and uniqueness of the residue class. The two inequalities in \eqref{admit} are equivalent to \(P\ge B_z\). Rounding up within the class gives \(P_0\).
+\end{proof}
+
+For Example~\ref{eleven}, \(N=4\) and \(2^{10}\equiv133\pmod{81}\). Thus \(B_z=10\), and the exponents are \(10,64,118,\ldots\). The corresponding starts \((2^{10+54t}-133)/81\) grow exponentially.
+
+\subsection{A fixed terminal exponent}
+For a given \(P\), let
+\[
+ \mathcal A(P)=\{(k,N):0\le k\le P-4,\ k\equiv P\pmod2,\ 1\le N\le k+1\},
+\]
+where the indices are integers. Theorems~\ref{first} and~\ref{period} give the finite enumeration
+\[
+ \mathcal M_P=\{2^P\}\cup
+ \bigcup_{(k,N)\in\mathcal A(P)}
+ \left\{x_z(P):z\in W_{k,N},\ P\ge P_0(z),\
+ P\equiv\lambda_N(z)\pmod{\tau_N}\right\}.
+\]
+The singleton accounts for the empty word. A given pair \((k,N)\) may contribute no start at a prescribed level.
+
+\subsection{Where the proof attempt fails}\label{failure}
+For a nonempty word \(z\) of weight \(N\), define the set of starts
+\[
+ S_z=\left\{\frac{2^{P_0(z)+t\tau_N}-H_3(z)}{3^N}:t\in\mathbb N_0\right\}.
+\]
+Theorem~\ref{period} proves that every \(S_z\) is infinite. To deduce \eqref{goal} we would need
+\begin{equation}\label{missing}
+ \text{for every }x\in\mathbb Z^+\setminus\{2^j:j\in\mathbb N_0\}
+ \text{ there exists }z\ge1\text{ with }x\in S_z.
+\end{equation}
+For example, \(11\in S_{75}\) because \(81\cdot11+133=2^{10}\). Advancing the exponent to \(64\) preserves divisibility by \(81\) after subtraction of \(133\), but changes the start to \((2^{64}-133)/81\). The progression gives no way to keep an arbitrary \(x\) fixed.
+
+One can instead begin at \(x\) and read off arbitrarily long finite prefixes of its trajectory. Each prefix ending at an active position is a word to which Theorem~\ref{period} applies. Its terminating realisations may all start elsewhere. To show that one of those prefixes terminates at the original \(x\), we would still have to prove that \(3^Nx+H_3(z)\) is a power of two for some prefix. This is the step left unresolved. The observations that follow concern particular families of trajectories and their relations to one another.
+
+\section{Single operations and binary suffixes}\label{cp3}
+A possible way to connect an unknown trajectory to a terminating one is to prescribe low bits that already yield a power of two in a single operation. We first classify these starts and then examine the effect of adding a prefix.
+
+\begin{corollary}\label{one}
+At level \(P\ge4\), exactly \(\lfloor P/2\rfloor-1\) starts have one active position. They are
+\[
+ F_{P,k}=\frac{2^P-2^k}{3}=2^k\frac{4^j-1}{3},
+ \qquad k=P-2j,\quad 2\le j\le\lfloor P/2\rfloor.
+\]
+\end{corollary}
+\begin{proof}
+For \(N=1\), \(H_3(z)=2^k\). The congruence in \eqref{admit} requires an even gap \(P-k\), and every even gap of at least four gives a positive start. Different gaps give different starts.
+\end{proof}
+We call these starts \emph{flatlines} \cite{A062052}. The odd factor \(1+4+\cdots+4^{j-1}\) gives the binary pattern \(((10)^{j-1}1(0)^k)_2\), where block exponents indicate repetition. For even \(P\) the positions begin at zero and for odd \(P\) they begin at one. In each case they increase by two through \(P-4\).
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+\(P\)&Active positions&Corresponding starts\\\midrule
+4&0&5\\
+5&1&10\\
+8&0, 2, 4&85, 84, 80\\
+15&1, 3, 5, 7, 9, 11&10922, 10920, 10912, 10880, 10752, 10240\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{proposition}\label{cp4}
+If \((k,1)\in\mathcal A(P)\) and \(6\mid P-k\), the only start at level \(P\) with final active position \(k\) is \(F_{P,k}\).
+\end{proposition}
+\begin{proof}
+If there were a penultimate active position \(i<k\), reduction of \eqref{terminal} modulo nine would give
+\[
+ 2^P-2^k\equiv3\cdot2^i\pmod9.
+\]
+The left side vanishes because \(2^6\equiv1\pmod9\), whereas the right side does not. Corollary~\ref{one} supplies the unique remaining start.
+\end{proof}
+Thus multiple operations require \(P-k\equiv\pm2\pmod6\). This is the obstruction in Goodwin's classification of odd predecessors \cite{Goodwin} expressed in terms of the final position.
+
+\subsection{Prescribing the next odd input}\label{cp5}
+Fix \(f=F_{p,k}\). Each \(y=2^px+f\), \(x\ge0\), has the same low \(p\) bits, including one leading zero in the suffix. Its first active position is \(k\), and
+\[
+ 3y+2^k=2^p(3x+1).
+\]
+For an odd target \(M\) coprime to three, select the prefix \(x\) and output shift \(q\) by
+\[
+ (x,q)=
+ \begin{cases}
+ ((M-1)/3,p)&M\equiv1\pmod3,\\
+ ((2M-1)/3,p+1)&M\equiv2\pmod3.
+ \end{cases}
+\]
+Then \(3y+2^k=2^qM\). Writing \(y=2^ku\) gives the odd predecessor \(u=(2^rM-1)/3\), where \(r=q-k\). Hence \((3u+1)/2^{\nu_2(3u+1)}=M\). The suffix construction selects the following part of the full inverse family \cite{DP}.
+\begin{center}
+\begin{tabular}{@{}lll@{}}\toprule
+\(M\bmod3\)&All possible \(r\)&\(r\) obtained from suffixes\\\midrule
+1&\(2,4,6,\ldots\)&\(4,6,8,\ldots\)\\
+2&\(1,3,5,\ldots\)&\(5,7,9,\ldots\)\\
+0&None&None\\\bottomrule
+\end{tabular}
+\end{center}
+For fixed \(q\ge5\) the two nonempty rows give \(\lfloor(q-4)/2\rfloor+1\) and \(\lfloor(q-5)/2\rfloor+1\) starts, respectively. Varying \(r\) gives infinitely many odd predecessors. Varying \(k\) at fixed \(r\) only doubles the same odd part.
+
+\subsection{Consequences for cycles}
+No positive cycle contains a multiple of three. Every cycle must include an odd step, after which the value is coprime to three, and halving preserves this property. Thus each odd member of a hypothetical nontrivial cycle has infinitely many odd predecessors, only one of which precedes it on that odd cycle.
+
+By Monks' sufficiency theorem \cite{Monks,MMMM}, every weakly connected component of the Collatz graph meets the progression \(2^px+f\) infinitely often, since every tail is also an arithmetic progression. The suffix identity specifies the first update in this progression. In particular, the suffix \(f\) occurs both at the terminating start \(f\) and at starts feeding any hypothetical nontrivial cycle. The common low bits determine the first active position, but the factor \(3x+1\) carries the prefix into the subsequent trajectory. This prevents us from inferring convergence from the suffix alone.
+
+\section{Minimum starts at successive levels}\label{cp7}
+The inverse branches offer another way to examine the set in \eqref{goal}. They generate each level from its predecessor. Tracking the smallest member measures how far down the positive integers a level reaches, although a minimum alone cannot detect gaps in the union.
+
+The minima \(G(P)\) correspond to the least starts at fixed halving count in \cite{A092892}. For \(P\ge4\) let
+\[
+ g=G(P),\qquad b=\min\{x\in\mathcal M_P:x\equiv2\pmod3\},
+\]
+with \(b=+\infty\) for an empty set.
+\begin{theorem}\label{minimum}
+For \(P\ge4\),
+\begin{equation}\label{minrule}
+ G(P+1)=\min\left\{2g,\frac{2b-1}{3}\right\},
+ \qquad \frac{2g-1}{3}\le G(P+1)\le2g.
+\end{equation}
+The odd candidate wins exactly when \(b<3g\). The lower bound is attained exactly when \(g\equiv2\pmod3\).
+\end{theorem}
+\begin{proof}
+For \(P\ge4\), the start \(1\) cannot be a preimage of a member of \(\mathcal M_P\), since \(T(1)=2\in\mathcal M_1\). Thus the two inverse branches give
+\begin{equation}\label{inverse}
+\mathcal M_{P+1}=\{2x:x\in\mathcal M_P\}
+\cup\left\{\frac{2x-1}{3}:x\in\mathcal M_P,\ x\equiv2\pmod3\right\}.
+\end{equation}
+Both branches increase strictly with \(x\). Taking their minima gives the formula, and \(b\ge g\) gives the bounds. The odd candidate beats doubling if \(b<3g+1/2\). Since \(b\equiv2\pmod3\) when finite, this is equivalent to \(b<3g\). Equality at the lower endpoint requires \(b=g\).
+\end{proof}
+
+At level eight, \(g=24\) and \(b=26\). The odd inverse of \(26\) gives \(G(9)=17\), beating \(48\). This example shows why the minimum alone cannot supply both inverse candidates.
+
+\subsection{Consecutive lower bounds}
+Whenever \(g\equiv2\pmod3\), the recurrence gives \(G(P+1)+1=2(g+1)/3\). The number of consecutive applications of this exact lower-branch rule is
+\[
+L=\nu_3(g+1),\qquad G(P+i)=\frac{2^i(g+1)}{3^i}-1\quad(0\le i\le L).
+\]
+Each application removes one factor of three from the shifted value. At the end the next lower-branch equality is unavailable. This does not preclude a further decrease supplied by a larger start congruent to two modulo three.
+
+For instance, \(\nu_3(17+1)=2\), giving \(17,11,7\) at levels nine through eleven. The next minimum is \(14\).
+
+\section{Extremal operation counts and positions}\label{cp6}
+Write \(N(x)\) for the number of active positions and \(k(x)\) for the final one when \(N(x)>0\). Theorem~\ref{first} and the start \(5\cdot2^{P-4}\) show that \(k_{\max}(P)=P-4\). Every start attaining this maximum has normalised odd input \(5\) immediately before the final update. Define
+\[
+ N_{\max}(P)=\max_{x\in\mathcal M_P}N(x),\qquad
+ \mathcal G_P=\{x\in\mathcal M_P:N(x)=N_{\max}(P),\ k(x)=P-4\}.
+\]
+The multiplicity \(\mu(P)=|\mathcal G_P|\) counts starts with both maxima. The minimum itself is unique.
+\begin{conjecture}\label{joint}
+For every \(P\ge4\), \(G(P)\in\mathcal G_P\).
+\end{conjecture}
+Related comparisons use pruned predecessor trees \cite{AL} or a fixed ordinary step count \(P+N\) \cite{A177001}. Here \(P\) is fixed and \(N\) may vary.
+
+\subsection{Finite enumeration}
+We tested Conjecture~\ref{joint} for \(4\le P\le30\). Starting from \(\mathcal M_4=\{5,16\}\), we generated each next level by \eqref{inverse}. For each start we applied \(T\) exactly \(P\) times, counting odd inputs and recording the last index with an odd input, starting at index zero. At each of the 27 levels the least start attained both maxima. Table~\ref{data} gives selected levels. The finite calculation leaves the general case open.
+
+\begin{table}[ht]
+\centering
+\caption{Selected levels of the inverse iteration. The column \(b\) gives the least start congruent to two modulo three.}\label{data}
+\smallskip
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+\(P\)&\(|\mathcal M_P|\)&\(G(P)\)&\(b\)&\(N_{\max}(P)\)&\(k(G(P))\)&\(\mu(P)\)\\\midrule
+4&2&5&5&1&0&1\\
+7&5&12&128&2&3&2\\
+8&6&24&26&2&4&2\\
+9&8&17&17&3&5&1\\
+10&12&11&11&4&6&1\\
+11&18&7&23&5&7&1\\
+15&50&36&38&6&11&3\\
+20&211&43&131&9&16&1\\
+25&885&153&158&11&21&4\\
+30&3765&185&185&14&26&3\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Optimisation at fixed weight}\label{cp8}
+For two starts \(a,b\) at fixed \(P,N\), equation~\eqref{terminal} gives
+\(3^N(b-a)=K(a)-K(b)\). Thus the largest admissible intercept selects the least start in the class. In particular, whenever \(\mathcal G_P\ne\varnothing\),
+\[
+ \min\mathcal G_P=\frac{2^P-\max_{x\in\mathcal G_P}K(x)}{3^{N_{\max}(P)}}.
+\]
+Comparing different weights requires additional information.
+
+For a start \(m\), list the \(N\ge1\) active positions in reverse order as \(k-r_j\), where \(0=r_0<r_1<\cdots<r_{N-1}\le k\). Then
+\[
+m=\frac{2^P-K}{3^N},\qquad
+K=\sum_{j=0}^{N-1}3^j2^{k-r_j}.
+\]
+
+\subsection{Choosing positions backwards}
+
+Set \(R_0=2^P\). At each reverse step choose an unused position below the preceding one satisfying
+\[
+2^{k-r_j}\equiv R_j\pmod3,\qquad
+R_{j+1}=\frac{R_j-2^{k-r_j}}3,\qquad R_N=m.
+\]
+Each choice must leave a positive integer and permit completion. If more operations remain, \(R_{j+1}\) cannot be divisible by three. Integrality requires that the first \(j+1\) contributions must satisfy
+\[
+\sum_{i=0}^{j}3^i2^{k-r_i}\equiv2^P\pmod{3^{j+1}}.
+\]
+
+\subsection{Why the final positions matter}
+
+For \(N>1\), Proposition~\ref{cp4} excludes \(k=P-6\). The leading term at \(P-4\) is therefore at least sixteen times that of any competing final position. At \(P-8\) the last normalised odd input is 85. Its immediate odd predecessor cannot be \((2\cdot85-1)/3\), so \(r_1\ge2\). Consequently the first six terms at \(P-8\), or all terms if fewer, sum to at most
+\[
+2^{P-4}\left(\frac1{16}+\frac3{64}+\frac9{128}
++\frac{27}{256}+\frac{81}{512}+\frac{243}{1024}\right)
+=\frac{697}{1024}\,2^{P-4}.
+\]
+This comparison does not bound the remaining tail.
+
+More generally, write \(d_s=r_s-r_{s-1}\). Increasing \(d_s\) by one while fixing \(k\) and every other spacing halves every term from index \(s\) onwards. The loss is
+\[
+\Delta K_s=\frac12\sum_{j=s}^{N-1}3^j2^{k-r_j}.
+\]
+Thus \(\Delta K_s>\Delta K_{s+1}\) whenever both are defined. A gap nearer the final operation affects more terms. Individual terms need not decrease.
+
+This suggests choosing the latest possible position at each reverse step, subject to completion. The comparison fixes all other gaps, whereas the congruences can force several gaps to change together. It therefore gives no proof that a greedy choice maximises \(K\).
+
+\section{Conclusion}
+The division-free scan gives an exact description of the starts that reach unity. Our attempt to prove the Collatz conjecture stops at \eqref{missing}. The construction supplies infinitely many terminating starts for any prescribed operation word, while the conjecture requires a terminating word for each prescribed nonterminal start. The construction leaves open both a trajectory entering a nontrivial cycle and an unbounded trajectory that never reaches unity.
+
+The calculations also show what can be inferred from partial information. A gap divisible by six between the terminal exponent and the final active position forces a single operation. The same binary pattern used as a suffix can lead to any odd target coprime to three. At successive levels, a start larger than the minimum can supply the next minimum through the odd inverse branch. These facts describe how trajectories enter the terminating set or share initial operations.
+
+The finite enumeration suggests that the least start at each level has maximal weight and passes through the odd input \(5\). Even a proof of this observation would identify an extremal member of each level without establishing that their union contains every positive integer.
+
+\appendix
+\section{Midpoint exclusion under a residue bound}\label{cp11}
+
+Let \(g=G(P)\), \(g'=G(P+1)\) and \(R=g'/g\) for \(P\ge4\). The unconditional range is \([(2g-1)/3,2g]\) for \(g'\).
+
+\begin{itemize}
+\tightlist
+\item
+  Its exact midpoint is \((8g-1)/6\), which cannot be integral.
+\item
+  The midpoint of the limiting ratio interval is \(4/3\). If \(4g/3\) is integral, it is even and smaller than \(2g\). Every even member of \(\mathcal M_{P+1}\) is at least \(2g\). Thus this exact ratio is impossible too.
+\item
+  Neither observation excludes nearby values. A gap of positive width requires further control. Even a proved gap would not determine the relative frequency of the two bands.
+\end{itemize}
+
+\subsection{What the affine term controls}
+
+For any terminating start \(x\), let \(E(x)\) be the terminal exponent and \(N(x)\) the number of active operations. These are the conventional division and odd-step counts. Define its residue by
+\[
+\operatorname{Res}(x)=\frac{2^{E(x)}}{3^{N(x)}x}
+=\frac{1}{1-K(x)/2^{E(x)}}\ge1.
+\]
+This follows from \(2^{E(x)}=3^{N(x)}x+K(x)\). Roosendaal \cite{ER} gives the equivalent product over odd inputs before first arrival at unity.
+
+For any \(y\in\mathcal M_{P+1}\), set \(d=N(y)-N(g)\). Then
+\[
+\frac yg=2\,3^{-d}\frac{\operatorname{Res}(g)}{\operatorname{Res}(y)}.
+\]
+The integer \(d\) separates two possible scales. The residue ratio measures how far the additive terms can move the result.
+
+\subsection{A gap between consecutive levels}
+\begin{proposition}[Conditional exclusion]
+Suppose \(1\le\operatorname{Res}(g),\operatorname{Res}(y)<B\) with \(1<B<\sqrt3\). Then \(y/g\notin[2B/3,2/B]\).
+\end{proposition}
+\begin{proof}
+The ratio formula gives
+\[
+\begin{aligned}
+d\ge1&\implies y/g<2B/3,\\
+d\le0&\implies y/g>2/B.
+\end{aligned}
+\]
+
+The two cases exhaust the integers, and \(B<\sqrt3\) ensures that the excluded interval has positive length.
+\end{proof}
+\textbf{Applying the reported bound.} Nikzad, Frinkle and Bagherzadeh \cite{NFB} report \(\operatorname{Res}(x)<4/3\) for every terminating first-arrival trajectory. Equivalently \(K(x)/2^{E(x)}<1/4\). Taking that bound as a premise gives
+\[
+\boxed{\mathcal M_{P+1}\cap[8g/9,\,3g/2]=\varnothing.}
+\]
+This concerns every start at the next exponent. For the next minimum it gives
+\[
+\boxed{\frac{g'}g\in
+\left[\frac23-\frac1{3g},\frac89\right)
+\ \cup\ \left(\frac32,2\right].}
+\]
+This is a deduction from the reported estimate. The cited manuscript is a preprint and uses external finite computational records. Its proof and computational inputs have not been independently audited here. A violation of this interval would force at least one of the two residues to be at least \(4/3\).
+
+\subsection{Restriction on the odd inverse branch}
+
+For any \(x\in\mathcal M_P\) with \(x\equiv2\pmod3\), its odd inverse \(y=(2x-1)/3\) lies at the next exponent. Under the same residue premise the interval
+\[
+\left[\frac{4g}{3}+\frac12,\ \frac{9g}{4}+\frac12\right]
+\]
+cannot contain such an \(x\). This follows by solving \(8g/9\le(2x-1)/3\le3g/2\). It expresses the proposed local exclusion directly in the variables of Section~\ref{cp7}.
+
+\subsection{Implications for the maximum operation count}
+
+The proof of Theorem 6.3 in \cite{NFB} explicitly compares starts at fixed division count. If \(E(x)=E(y)\) and \(N(x)>N(y)\), the authors obtain \(x/y<4/9\) under their residue bound. This directly supports the maximum-operation-count part of Section~\ref{cp6}. Even a weaker uniform bound \(\operatorname{Res}<3\) would imply the ordering \(x<y\). This argument does not establish simultaneous attainment of the maximum final position \(k\).
+
+Indeed, at a common level,
+\[
+ \frac{x}{y}=3^{N(y)-N(x)}\frac{\operatorname{Res}(y)}{\operatorname{Res}(x)}.
+\]
+If \(N(x)>N(y)\) the first factor is at most \(1/3\). The bound on the second factor gives the stated comparison. When the weights coincide this argument provides no ordering by final position.
+\clearpage
+\begin{thebibliography}{99}\small
+
+\bibitem{A302338} \href{https://oeis.org/A302338}{OEIS. Sequence A302338.}
+
+\bibitem{A401146} \href{https://oeis.org/A401146}{OEIS. Sequence A401146.}
+
+\bibitem{MSE} \href{https://math.stackexchange.com/questions/4707931/advantages-to-formulating-the-collatz-conjecture-without-division}{user249238 (2023). Advantages to formulating the Collatz Conjecture without division? Mathematics Stack Exchange.}
+
+\bibitem{HH} \href{https://www.math.ch/norbert.hungerbuehler/publications/Optimal_bounds_for_the_length_of_rational_Collatz_cycles.pdf}{L. Halbeisen and N. Hungerbühler (1997). Optimal bounds for the length of rational Collatz cycles. Acta Arithmetica 78(3).}
+
+\bibitem{BL} \href{https://www.cambridge.org/core/journals/canadian-journal-of-mathematics/article/3x-1-conjugacy-map/6975BB4A8C46CF6842217043AAF9EC13}{D. J. Bernstein and J. C. Lagarias (1996). The 3x+1 Conjugacy Map. Canadian Journal of Mathematics 48(6).}
+
+\bibitem{A400965} \href{https://oeis.org/A400965}{OEIS. Sequence A400965.}
+
+\bibitem{Burson} \href{https://arxiv.org/pdf/1906.10566}{R. Burson (2020). On the Trajectories of the 3x+1 Problem. arXiv:1906.10566.}
+
+\bibitem{Goodwin} \href{https://arxiv.org/pdf/1504.03040}{J. R. Goodwin (2015). The 3x+1 Problem and Integer Representations. arXiv:1504.03040.}
+
+\bibitem{A062052} \href{https://oeis.org/A062052}{OEIS. Sequence A062052.}
+
+\bibitem{DP} \href{https://arxiv.org/pdf/1801.07678}{J.-J. Daudin and L. Pierre (2018). A simple proof of the Wirsching-Goodwin representation of integers connected to 1 in the 3x+1 problem. arXiv:1801.07678.}
+
+\bibitem{Monks} \href{https://monks.scranton.edu/content/pubs/SufficiencyRev4.pdf}{K. M. Monks (2006). The Sufficiency of Arithmetic Progressions for the 3x+1 Conjecture. Proceedings of the American Mathematical Society 134(10).}
+
+\bibitem{MMMM} \href{https://arxiv.org/pdf/1204.3904}{Monks et al. (2013). Strongly sufficient sets and the distribution of arithmetic sequences in the 3x+1 graph. Discrete Mathematics.}
+
+\bibitem{A092892} \href{https://oeis.org/A092892}{OEIS. Sequence A092892.}
+
+\bibitem{AL} \href{https://websites.umich.edu/lagarias/doc/3x\%2B1bound.pdf}{D. Applegate and J. C. Lagarias (2003). Lower Bounds for the Total Stopping Time of 3x+1 Iterates.}
+
+\bibitem{A177001} \href{https://oeis.org/A177001}{OEIS. Sequence A177001.}
+
+\bibitem{NFB} \href{https://hexagonmath.org/pdf/2611.00033v1}{B. Nikzad, K. Frinkle and F. Bagherzadeh (2026). On Bounds for Reciprocal Sums and Residues in Collatz Orbits, and Their Consequences. Preprint 2611.00033v1.}
+
+\bibitem{Rozier} \href{https://www.ipgp.fr/~rozier/pub/LBHv4.pdf}{O. Rozier. The 3x+1 Problem: A Lower Bound Hypothesis.}
+
+\bibitem{ER} \href{https://www.ericr.nl/wondrous/}{E. Roosendaal. On the 3x+1 Problem. Delay and Residue.}
+
+\end{thebibliography}
+\end{document}
+
